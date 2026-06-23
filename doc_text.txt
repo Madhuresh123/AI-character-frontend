@@ -1,0 +1,335 @@
+﻿Frontend Technical Documentation for AI Character Chat Platform
+Executive Summary
+The AI Character Chat Platform is a web application where users (guest or registered) can browse virtual AI characters and engage in chat conversations with them. Users are allocated message credits (5 for guests, 20 for free-tier users) that reset daily. This document provides a comprehensive guide to the frontend implementation, covering project goals, architecture, UI/UX, component design, data models, error handling, authentication flows, caching, build/deploy pipelines, testing, and maintenance. It follows best practices as outlined in frontend documentation guidesã€1â€ L51-L55ã€‘ã€1â€ L59-L65ã€‘, ensuring the app is maintainable, scalable and easy for new developers to understand and extend. Key sections include a high-level overview of the technology stack, detailed component/API mapping, Mermaid diagrams for architecture and data flow, UI/UX specifications (including accessibility and responsive design), code examples, and tables comparing framework choices and planned tasks.
+Project Overview
+The platformâ€™s purpose is to provide a seamless chat interface between users and AI-powered characters. Users can register or continue as guests, select a character from a catalog, and start or resume chat sessions. The frontend will be a single-page application (SPA), communicating with a FastAPI backend (as per the requirements file) via RESTful endpoints. A high-level summary of this projectâ€™s aims includes: intuitive character browsing, chat UI with message history, credit-tracking display, and secure authentication. This overview sets the context for the documentation, including project goals and technology choicesã€1â€ L51-L55ã€‘ã€1â€ L59-L65ã€‘.
+Goals and Objectives
+Interactive Chat: Provide a responsive chat UI where user messages and AI responses are exchanged in real time, with history stored and retrievable.
+User Authentication: Implement secure user login/registration flows (with JWT access/refresh tokens) as described in the backend spec.
+Credit System: Enforce the credit limits per message (5 for guests, 20 for free users) and handle depleted-credit cases with user feedback.
+Scalability and Maintainability: Use modular, component-based architecture so new features (e.g. premium plans) can be added easily. Follow clean code principlesã€10â€ L26-L29ã€‘ã€23â€ L53-L61ã€‘.
+Robustness: Handle errors gracefully (display friendly messages, use retry logic for transient failuresã€37â€ L173-L177ã€‘) and ensure high test coverage.
+Performance: Optimize loading with caching strategies (browser cache, CDNs, or service workers) and lazy-loading components/images to improve responsivenessã€27â€ L213-L221ã€‘ã€27â€ L242-L249ã€‘.
+Ease of Development: Provide thorough documentation (this guide) so new developers can onboard quicklyã€1â€ L111-L119ã€‘ã€23â€ L53-L61ã€‘.
+Target Users
+Guest Users: Unauthenticated visitors with a cookie-based guest identifier, limited to 5 messages per day. They can browse characters and chat until credits are exhausted.
+Free-tier Registered Users: Signed-up users with email/password. They have 20 messages per day and can continue previous sessions. They have profile features (e.g. view message count).
+Developer/Administrator: Though not an end-user of the UI, the admin/developer persona is a key target for this documentation, ensuring they understand app structure and maintenance tasks.
+Technologies
+The frontend is implemented with modern web frameworks and libraries:
+Docker container to run application it should be deploy friendly in cloudflare
+Next.js (v18+) â€“ a popular library for building SPA interfaces. Reactâ€™s component model and ecosystem make it well-suited for dynamic UIsã€29â€ L220-L224ã€‘. (We use JSX/TSX for rendering components.)
+TypeScript â€“ enables static typing of React components and services for fewer runtime errors and better tooling. (Optional: can use JSDoc/PropTypes if not using TS.)
+React Router â€“ handles client-side routing between views (login, chat, etc.). React Router is the standard library for navigation in React SPAsã€17â€ L527-L533ã€‘.
+Redux (+ Redux Toolkit) â€“ provides predictable global state management for app-wide data (user session, credits, chat state). Redux is widely used for React apps and ensures consistent state updates via actions/reducersã€35â€ L11-L19ã€‘. (Redux Toolkit simplifies setup.)
+Axios â€“ for HTTP requests to the backend API. Axios is a promise-based HTTP client used by millions of projectsã€13â€ L352-L360ã€‘, providing features like interceptors for auth tokens.
+Tailwind CSS â€“ a React component library 
+Testing Tools: Jest with React Testing Library (for unit/component tests) and optionally Cypress or Playwright for end-to-end tests. These are industry-standard tools for React applications (see Testing section below).
+Architecture
+Component Hierarchy and Layout
+The frontend will be a single-page application (SPA) structured into reusable components. For example, as illustrated in frontend docs, an App component serves as the root, rendering shared components like a navigation bar and main content areaã€2â€ L177-L185ã€‘. A possible hierarchy (using React Router for page layout) might be:
+App (root): Wraps the entire app. Renders <Navbar /> and a router switch for pages.
+Navbar: Contains branding, navigation links, user credit status and logout. No complex props (just reads from global state).
+LoginPage / RegisterPage: Forms to collect email/password (and name on register).
+CharactersPage: Displays a list of available AI characters (CharacterList component with multiple CharacterCards). Fetches from GET /api/v1/characters.
+ChatHistoryPage: Lists past chat sessions (ChatList with ChatListItems), data from GET /api/v1/chats.
+ChatPage: When chatting with a character: includes a header (showing character info and credits left), a MessageList (scrollable list of MessageItems), and a MessageInput field to send new messages. Fetches/updates via POST /api/v1/chats and GET/POST /api/v1/chats/{chat_id}/messages.
+ProfilePage (optional): Could show user info and credits via GET /api/v1/auth/me and GET /api/v1/credits.
+This hierarchy follows a component-based design, letting developers reason about UI in isolationã€10â€ L26-L29ã€‘. Each componentâ€™s props, state, events, and styling will be documented in the Component Details section below.
+State Management
+Application state (logged-in user, characters, chats, credits, UI flags) managed via a centralized store Redux Toolkit. Using a store allows predictable state updates and time-travel debugging. For example, a Redux store slice might look like:
+{  auth: { user: {/*user info*/}, status: 'idle', error: null },  characters: { list: [], loading: false, error: null },  chats: { sessions: [], current: { id:null, messages: [] }, loading: false },  ui: { theme: 'light', sidebarOpen: false },  // ... etc.}
+This mirrors patterns in documentation: one example store had posts and ui slicesã€2â€ L194-L203ã€‘. In our case, slices like auth, characters, chats, and ui would hold related data. Components connect to this store to read/write state. For instance, upon successful login, the auth slice is updated with the user object; the Navbar component can then read from auth to display user info. Redux (or Context) ensures state flows one-way and is traceable (actions â†’ reducers â†’ state)ã€10â€ L26-L29ã€‘.
+Data Flow
+The frontend and backend communicate via REST API calls. Below is a simplified data flow for a user starting a chat:
+flowchart LR    User-->CharactersPage    CharactersPage-- GET /api/v1/characters --> API["Backend API"]    API-- 200 OK --> CharactersPage    User-->ChatsPage    ChatsPage-- GET /api/v1/chats --> API    API-- 200 OK --> ChatsPage    User-- selects character --> ChatPage    ChatPage-- POST /api/v1/chats --> API    API-- 200 OK (chat_id) --> ChatPage    ChatPage-- GET /api/v1/chats/{chat_id}/messages --> API    API-- 200 OK (history) --> ChatPage    User-- sends message --> ChatPage    ChatPage-- POST /api/v1/chats/{chat_id}/messages --> API    API-- 200 OK (assistant reply) --> ChatPage    ChatPage-- updates MessageList to include new exchange
+This flow shows how UI events (button clicks, form submits) trigger calls to backend endpoints, and responses update the UI and state. For example, on pressing "Send", POST /api/v1/chats/{id}/messages is called; the backend generates an AI response and both messages are returned and appended to the chat.
+Such API integration follows the pattern in the Medium guide, where a function might use axios.get('/api/posts') and return the dataã€2â€ L218-L226ã€‘. In our app, weâ€™ll use HTTP clients (e.g. fetch or axios) to call each endpoint as needed. Protected calls include the Authorization header with the access token (stored via cookies) while sending credentials/cookies. We will handle responses by dispatching Redux actions or setting component state.
+Frontendâ€“Backend Mapping
+The table below maps UI components or pages to the backend API endpoints they consume:
+UI Component / Page
+Purpose
+Backend Endpoint
+HTTP Method
+Description
+LoginForm
+User authentication
+/api/v1/auth/login
+POST
+Submits email/password, server returns access/refresh tokens in cookies.
+RegisterForm
+New user signup
+/api/v1/auth/register
+POST
+Creates account.
+LogoutButton
+User logout
+/api/v1/auth/logout
+POST
+Revokes refresh token and clears cookies.
+Navbar / Profile
+Display current user info/credits
+/api/v1/auth/me<br>/api/v1/credits
+GET
+Retrieves user profile and remaining message credits.
+CharactersPage
+List all AI characters
+/api/v1/characters
+GET
+Fetches character list (name, avatar, brief data).
+CharacterDetail
+Character info (optional)
+/api/v1/characters/{id}
+GET
+Fetches full details for character_id.
+ChatPage
+Chat interface for selected character
+/api/v1/chats<br>/api/v1/chats/{chat_id}/messages
+POST<br>GET/POST
+Â â€¢ POST /api/v1/chats: create a new chat session (returns chat_id).
+Â â€¢ GET /api/v1/chats/{chat_id}/messages: load chat history.
+Â â€¢ POST /api/v1/chats/{chat_id}/messages: send user message and receive AI response.
+ChatHistoryPage
+List of past chat sessions
+/api/v1/chats
+GET
+Retrieves list of chat sessions (for user or guest).
+GuestSessionInit
+Initialize guest tracking (implicit)
+/api/v1/guest/session
+POST
+(Optional) Creates/refreshes guest_id cookie.
+HealthCheck (dev)
+System health
+/health or /api/v1/health
+GET
+(Optional) Can ping backend to verify status.
+For example, the CharacterList component will use something like await axios.get('/api/v1/characters') (similar to the blog example that fetched postsã€2â€ L218-L226ã€‘) and render the results. The ChatPage will call the chat and message endpoints as shown. All protected endpoints (like /api/v1/chats) require the userâ€™s Authorization: Bearer <access_token>, which our HTTP client includes via cookies or headers.
+UI/UX Specifications
+Screen Descriptions & Wireframes
+Login/Registration Screen: Simple form with inputs for email (and name for register) and password, with proper labels. A submit button triggers the login or signup. Error messages should display validation feedback (e.g. "Email required", "Password too weak").
+Character List Screen: A grid or list of character cards, each showing an avatar and name. Clicking a card navigates to the chat screen for that character. The character data includes personality and description, which can be shown in a tooltip or modal. Example pattern: like a product list with images and titles.
+Chat Screen: Main interface for an ongoing conversation. Layout: top header showing the characterâ€™s name/avatar and remaining credits; a scrollable message area in the center; an input textbox and â€œSendâ€ button at the bottom. Messages alternate user/AI style (left/right or different colors). This follows common chat UI conventions. The UX should allow pressing Enter to send.
+Chat History Screen: Shows a list of previous chat sessions (with character name and snippet of last message) as clickable items to resume. Pagination or infinite scroll may be applied if there are many sessions.
+Profile/Credits (optional): A page or modal where the user sees their account info and remaining credits. If implemented, it fetches from /api/v1/auth/me and /api/v1/credits.
+Note: Because this is a documentation draft, detailed mockups are not included, but one can refer to standard chat UI designs (e.g. Dribbble chat UI inspirations) for layout guidance.
+Accessibility
+All UI elements must follow accessibility best practices. Use semantic HTML (e.g. <button>, <label>, <nav>, <main> tags) as the foundationã€6â€ L52-L58ã€‘. For example, each <input> or <textarea> must have an associated <label> (in React, use <label htmlFor="...">) so screen readers can announce form fieldsã€6â€ L114-L122ã€‘. Avoid removing the default focus outline; keyboard users should see which element is focusedã€6â€ L148-L155ã€‘. Provide aria-* attributes where necessary (e.g. aria-live for new chat messages, or role="alert" for error toasts). Always include alt text for images (e.g. character avatars). Following Reactâ€™s accessibility docs: â€œSemantic HTML is the foundation of accessibilityâ€ã€6â€ L52-L58ã€‘, so do not rely solely on <div>s â€” use headings, lists, and form labels appropriately. Ensure all functionality is keyboard-accessible (e.g. send message on Enter, skip links for navigation if content is complex, etc.).
+Responsive Design
+The UI must adapt to different screen sizes. We define breakpoints to adjust layouts: for example, use CSS media queries at 576px, 768px, 992px, and 1200px (common breakpoints for small, medium, large, XL screens)ã€21â€ L174-L182ã€‘. A possible set:
+Breakpoint
+Viewport Width â‰¥
+Typical Usage
+sm
+576px
+Mobile phones
+md
+768px
+Tablets, small laptops
+lg
+992px
+Laptops, desktop
+xl
+1200px
+Large monitors
+At small widths (â‰¤768px), the layout should collapse: e.g. the navbar could become a hamburger menu, content spans full width, fonts and buttons scale up for touch targets. The chat UI should remain easy to read (responsive text, buttons enlarge on touch). Use flexible CSS units (%, rem) and flexbox/grid for fluid layouts. The LogRocket guide notes these standard breakpoints for a responsive gridã€21â€ L174-L182ã€‘. Test using device simulators and CSS media queries to ensure the UI flows nicely from mobile through desktop.
+Component Details
+Each reusable component should be documented with its props, state (if any), lifecycle behavior (if class-based) or effects (if function-based), events handled/emitted, styling approach, and tests. Some key examples:
+Navbar:
+Props: none (reads global state for user info and credits).
+State: likely none or local open/close for dropdown.
+Events: onLogout (calls API and resets auth state).
+Styling: fixed at top, flex layout.
+Tests: ensure links render based on auth status, logout triggers appropriate action.
+LoginForm / RegisterForm:
+Props: none.
+State: form fields (email, password, name), validation errors.
+Lifecycle: on mount, clears previous errors.
+Events: onChange for inputs, onSubmit (calls POST /auth/login or /auth/register).
+Styles: form layout with labels above inputs.
+Tests: verify validation rules (e.g. email format), simulate successful and failed login.
+CharacterList:
+Props: may accept an array of character objects (id, name, avatar, etc).
+State: none (stateless; fetches data upstream).
+Events: none internal (each CharacterCard handles its own click).
+Styling: grid/flex layout of cards.
+Tests: renders a list given sample data, calls correct endpoint if fetching itself.
+CharacterCard:
+Props:character object (with fields: id, name, avatar, description, etc).
+State: none.
+Events: onClick (navigates to chat).
+Styles: card with image and text.
+Tests: displays props correctly, click triggers navigation.
+ChatList (History):
+Props: list of chat sessions.
+State: none.
+Events: onClick session (navigate to chat).
+Tests: displays session list, pagination logic (if any).
+ChatPage (Conversation):
+Props: maybe characterId from route params.
+State:messages array, inputValue, loading.
+Lifecycle: on mount fetches existing messages (GET /chats/{id}/messages) if continuing a chat, or creates new chat (POST /chats) if not exist.
+Events: onSubmit (sends message via API), on new message (append to list).
+Styles: scrollable message area, input box fixed at bottom.
+Tests: simulate sending/receiving a message (mock API), ensure UI updates.
+MessageItem:
+Props:message (with sender, text, timestamp).
+State: none.
+Styles: aligned left/right based on sender; different bubble colors.
+Tests: renders text and style based on props.
+CreditsDisplay:
+Props:remainingCredits, maybe maxCredits.
+State: none.
+Tests: shows warning when credits low, updates when prop changes.
+Each componentâ€™s source file and CSS (or styled-components) should be documented with comments. Code snippets (below) will illustrate common patterns. For example, a React functional component for CharacterCard in TypeScript:
+interface Character {  id: string;  name: string;  avatar: string;  description: string;}export function CharacterCard({ character }: { character: Character }) {  return (    <div className="character-card" onClick={() => navigateToChat(character.id)}>      <img src={character.avatar} alt={`${character.name} avatar`} />      <h3>{character.name}</h3>      <p>{character.description}</p>    </div>  );}
+And a similar example in JavaScript (with PropTypes):
+import PropTypes from 'prop-types';export function CharacterCard({ character }) {  return (    <div className="character-card" onClick={() => navigate(`/chat/${character.id}`)}>      <img src={character.avatar} alt={`${character.name} avatar`} />      <h3>{character.name}</h3>      <p>{character.description}</p>    </div>  );}CharacterCard.propTypes = {  character: PropTypes.shape({    id: PropTypes.string.isRequired,    name: PropTypes.string.isRequired,    avatar: PropTypes.string,    description: PropTypes.string,  }).isRequired,};
+Data Models and Types
+Based on the API spec, define TypeScript interfaces (or data models) for key entities:
+// User and authenticationinterface User {  id: string;  name: string;  email: string;  planType: 'FREE' | 'PREMIUM';}// AI Characterinterface Character {  id: string;  name: string;  avatar: string;        // URL to image  personality: string;  location?: string;  description: string;}// Chat and Messageinterface Message {  id: string;  chatId: string;  sender: 'USER' | 'AI';  content: string;  timestamp: string;     // ISO date string}interface ChatSession {  id: string;  userId?: string;       // present if registered user  guestId?: string;      // present if guest  characterId: string;  createdAt: string;  messages: Message[];}// Credits (for UI display)interface Credits {  remaining: number;  max: number;}
+These types align with the backend schema (not explicitly given, but implied by the endpoints). Using TypeScript interfaces ensures compile-time safety when handling API data. (In JavaScript, similar JSDoc comments or PropTypes can be used.)
+Error Handling and Retry Strategies
+Robust error handling is crucial for a smooth UXã€23â€ L53-L61ã€‘. The frontend should catch API errors and show user-friendly messages (e.g. toast notifications or alerts). We recommend a centralized error handling approach using Axios interceptors or a custom API wrapper. For example, use axios.interceptors.response to catch error responses globally and handle 401 (redirect to login) or 500 (show â€œServer error, please try againâ€). As one guide suggests, a modular approach with Axios interceptors and hooks can keep error management organizedã€23â€ L133-L139ã€‘.
+For transient network/server errors (e.g. HTTP 503), implement retry logic. The axios-retry library is one option: it uses an interceptor to retry failed requests a set number of timesã€37â€ L173-L177ã€‘. For example:
+import axios from 'axios';import axiosRetry from 'axios-retry';axiosRetry(axios, { retries: 3, retryDelay: retryCount => retryCount * 1000 });
+This automatically retries on network errors or server status codes (like 502/503) up to 3 times. The stackoverflow answer confirms: â€œaxios-retry uses axios interceptor to retry HTTP requestsâ€ã€37â€ L173-L177ã€‘.
+Within components, use try-catch around API calls. Display validation errors returned by the backend (using the standard error format in spec) to the user. For example, on login failure, show â€œInvalid credentialsâ€ in the form. If a chat request fails due to no credits, capture the 4xx response and show â€œOut of creditsâ€ without crashing.
+Authentication and Authorization Flows
+Authentication follows the spec: when a user logs in, the backend issues a JWT access token and a refresh token, both stored as secure, HTTP-only cookies. The frontend triggers POST /api/v1/auth/login with the userâ€™s email/password. On success, the response sets access_token and refresh_token cookies. (Because they are HTTP-only, our JavaScript cannot read them directly; the browser will automatically attach them in subsequent requests.)
+Refresh tokens enhance security. As one article explains, storing refresh tokens in HttpOnly cookies prevents JavaScript (and malicious scripts) from accessing themã€25â€ L88-L91ã€‘. This reduces XSS attack surface. When the access token expires, the frontend can call POST /api/v1/auth/refresh, sending the refresh cookie (automatically included). The backend validates it, rotates tokens (per â€œrefresh token rotationâ€), and sends new tokens. On logout (POST /api/v1/auth/logout), we should invalidate the refresh token on the server and clear cookies.
+In React, we might implement an authentication context or hook. On app start or protected route access, attempt GET /api/v1/auth/me to fetch user info. If 401, try refreshing by calling /auth/refresh. If still unauthorized, redirect to login. All protected API calls (chats, credits) include the Authorization: Bearer <access> header (using the stored cookie) or rely on cookie auth (since cookies are HttpOnly, one may configure axios with credentials: 'include').
+Flow summary:
+User submits login form â†’ send /auth/login â†’ server sets cookies.
+UI updates state to logged-in.
+For each API request, cookies are sent; if 401 occurs, send /auth/refresh.
+On logout click, call /auth/logout and clear client state.
+Caching and Performance
+To improve load times and responsiveness, employ frontend caching strategiesã€27â€ L213-L221ã€‘:
+Browser caching: Set HTTP cache headers (Cache-Control, ETag) on static assets (JS/CSS/images) so browsers reuse them. For instance, Cache-Control: max-age=3600 tells the browser to use cached files for 1 hourã€27â€ L219-L225ã€‘. Use a CDN (e.g. AWS CloudFront) to serve static assets globally, reducing latency.
+Service Workers (PWA): Optionally, implement a Service Worker to cache assets and API responses for offline or repeat use. During the SW install event, pre-cache essential files (like index.html, main bundle, CSS) so the app shell loads immediately on revisitã€27â€ L242-L249ã€‘. You can also intercept fetch requests to serve from cache first.
+Client-side caching: For API data, use libraries like React Query or SWR which automatically cache and dedupe requests. For example, character lists change infrequently; caching them reduces server load. Store static data (e.g. character metadata) in local storage or IndexedDB if it doesnâ€™t change often.
+Code Splitting and Lazy Loading: Use tools (e.g. Reactâ€™s React.lazy and Suspense) to load components or routes only when needed, reducing initial bundle size. For example, split the Chat component into a separate chunk since a user may not chat immediately on site load.
+Image optimization: Serve compressed images (avatars) with responsive sizes. Use loading="lazy" on non-critical images.
+Overall, combining HTTP caching with client-side strategies drastically improves performanceã€27â€ L213-L221ã€‘.
+Build and Deployment Pipeline
+A typical build pipeline involves installing dependencies, running tests, building assets, and deploying. For example, a GitHub Actions workflow might look like:
+name: Frontend CIon: [push, pull_request]jobs:  build:    runs-on: ubuntu-latest    strategy:      matrix:        node-version: ['20.x']    steps:      - uses: actions/checkout@v6      - name: Setup Node.js        uses: actions/setup-node@v4        with:          node-version: ${{ matrix.node-version }}      - run: npm ci      - run: npm run test       # run unit/integration tests      - run: npm run build      # build production assets
+This mirrors GitHubâ€™s Node.js templateã€29â€ L425-L428ã€‘. After building, deployment steps depend on hosting: e.g. for AWS S3 hosting, add:
+      - name: Configure AWS        uses: aws-actions/configure-aws-credentials@v1        with:          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}          aws-region: us-east-1      - run: aws s3 sync ./build s3://my-frontend-bucket --delete
+This syncs the build folder to an S3 bucket (or use aws-actions/amazon-s3-deploy). For containerized deployment (since backend uses Docker), one could build a Docker image for the frontend and push to ECR, then deploy on ECS. CI steps ensure code is tested before merging, and can include linting (npm run lint) or security checks.
+For example, the official docs show using actions/setup-node and then npm run build and npm testã€29â€ L425-L428ã€‘, as in the snippet above. Customize the pipeline to your repo structure (e.g. include npm ci for clean install, and any environment setup).
+Testing Strategy
+We will implement a comprehensive testing suite:
+Unit Tests: Use Jest (or Vitest) for testing individual functions and React components. For React components, use React Testing Library â€“ a lightweight solution that encourages testing from the userâ€™s perspectiveã€33â€ L109-L117ã€‘. This means writing tests that query DOM elements by label/text, not implementation details. For example, test that LoginForm shows a validation message when the password is empty. The Testing Library docs emphasize: â€œThe more your tests resemble the way your software is used, the more confidence they can give you.â€ã€33â€ L109-L117ã€‘. We also ensure coverage of utility functions (e.g. credit countdown, date formatting).
+Integration Tests: Test interactions between components or pages. For example, simulate a user flow: login â†’ navigate to CharactersPage â†’ start a chat. These can still use Jest/RTL to render multiple components together, or use a headless browser.
+End-to-End (E2E) Tests: Use Cypress or Playwright to automate the app in a real browser. Write tests like â€œUser logs in with valid credentials, starts a chat, sends a message, and sees a response.â€ Cypress allows controlling the browser and making assertions on UI elements. This ensures the full flow (including network calls to a test server or mock API) works. (Cypress docs describe writing such tests step-by-step.)
+Accessibility Tests: Use tools like axe or Cypress-audit to catch common a11y issues. For example, test that all images have alt text or that buttons are focusable.
+Visual Regression: Optionally, use a tool like Chromatic or Percy to snapshot key components/pages and catch unintended visual changes.
+The CI pipeline should run all tests (npm test may include Jest and a script to run Cypress headlessly). Ensure tests pass before merging to main branch. We cite React Testing Library as our testing approachã€33â€ L109-L117ã€‘; similarly, one can refer to the Cypress E2E guide for writing the first test (not cited here).
+CI/CD Examples
+Below is an example GitHub Actions CI workflow snippet (continued from above) that includes caching for Node modules and deployment:
+jobs:  build:    # ... (as above)      - run: npm run lint               # code linting      - run: npm run build --if-present      - name: Upload Artifacts        uses: actions/upload-artifact@v3        with:          name: frontend-build          path: build  deploy:    needs: build    if: github.ref == 'refs/heads/main'    runs-on: ubuntu-latest    steps:      - uses: actions/checkout@v6      - uses: actions/download-artifact@v3        with:          name: frontend-build          path: build      - uses: aws-actions/configure-aws-credentials@v1        with:          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}          aws-region: us-east-1      - run: aws s3 sync build/ s3://frontend-static-assets --delete
+This shows separating build and deploy jobs, caching node_modules, and syncing to S3 (or replace with GitHub Pages, Vercel, etc.). (The YAML structure and use of actions/setup-node and actions/upload-artifact are based on GitHubâ€™s recommended Node.js workflowã€29â€ L425-L428ã€‘.)
+Code Examples and Folder Structure
+A typical project structure could be:
+project-root/â”œâ”€ public/             # static HTML, favicon, etc.â”œâ”€ src/â”‚   â”œâ”€ components/     # reusable React components (e.g. Button, Navbar, MessageItem)â”‚   â”œâ”€ pages/          # page components for routes (LoginPage, CharactersPage, ChatPage, etc.)â”‚   â”œâ”€ services/       # API client modules (e.g. axios instances, authService, chatService)â”‚   â”œâ”€ store/          # Redux slices or state context providersâ”‚   â”œâ”€ hooks/          # custom React hooks (e.g. useAuth, useChat)â”‚   â”œâ”€ types/          # TypeScript interfaces for models (User, ChatSession, etc.)â”‚   â”œâ”€ utils/          # utility functions (date formatting, validation)â”‚   â”œâ”€ styles/         # global styles or theme filesâ”‚   â”œâ”€ App.tsx         # root componentâ”‚   â””â”€ index.tsx       # entry pointâ”œâ”€ .env                # environment variables (e.g. API base URL)â”œâ”€ package.jsonâ””â”€ README.md
+For example, services/authService.ts might contain methods like login(), logout(), each using fetch or axios. A code snippet (TS) for fetching characters:
+// services/characterService.tsimport axios from 'axios';export async function fetchCharacters(): Promise<Character[]> {  const response = await axios.get<{ success: boolean; data: Character[] }>('/api/v1/characters', { withCredentials: true });  return response.data.data;}
+This aligns with the API integration style in the guideã€2â€ L218-L226ã€‘. Unit tests for this service would mock axios calls.
+Developer Onboarding Checklist
+Environment Setup: Ensure Node.js (>=20.x) and npm are installed. Clone the repo and run npm ci to install dependencies.
+Configuration: Copy .env.example to .env and fill in any variables (e.g. REACT_APP_API_URL).
+Run Backend: Make sure the backend (FastAPI) is running locally (via Docker or as instructed by backend docs). This provides the API endpoints for local testing.
+Start Frontend: Run npm start (or npm run dev if using Vite) to launch the dev server. The app should open in the browser at http://localhost:3000.
+Verify Features: Check login/register, browse characters, start a chat, view history, and logout to verify integration with the backend.
+Linting/Formatting: The project uses ESLint/Prettier. Run npm run lint and npm run format and fix any issues.
+Testing: Run npm test to ensure all unit tests pass. For E2E, launch npm run cy:open (or similar) to start Cypress and run the example tests.
+Git Workflow: Developers should branch from main (or dev), follow commit conventions, and open pull requests for review. The CI will run tests and builds on PRs.
+Maintenance Notes
+Dependency Updates: Regularly run npm audit or dependabot to update dependencies (React, libraries, etc.) and test after updates. Keep an eye on major framework releases (e.g. React 19, Angular 24) and plan migrations.
+Documentation Updates: Whenever components or APIs change, update this documentation. For example, if a new component Notifications is added, document its props and usage here.
+Bug Tracking: Use source control issues to log frontend bugs (UI glitches, test failures). Link issue numbers in commits.
+Performance Monitoring: Optionally integrate tools (e.g. Google Lighthouse CI, Sentry) to catch runtime errors and performance regressions in production.
+Code Style: Enforce coding standards via ESLint/Prettier. Keep code modular. Review code for accessibility on new features.
+Data Privacy: Ensure any PII (user email/name) is handled securely and not logged. Respect same-origin policy.
+The goal is to keep the project clean and up-to-date, making it easy to onboard new developers using this guideã€1â€ L111-L119ã€‘.
+APIâ€“Component Mapping (excerpt of earlier table):
+UI Component
+Backend Endpoint
+Method
+CharacterList
+/api/v1/characters
+GET
+ChatPage
+/api/v1/chats
+POST
+ChatPage
+/api/v1/chats/{chat_id}/messages
+GET/POST
+CreditsDisplay
+/api/v1/credits
+GET
+LoginForm
+/api/v1/auth/login
+POST
+Prioritized Task List (sample):
+Priority
+Task
+Notes
+1
+Set up project scaffold (React/Vite)
+Initialize repo, configure eslint/prettier, CI pipeline.
+2
+Implement authentication (Login/Register)
+Forms, API calls, token handling, redirect flows.
+3
+Build Navbar and routing
+Navigation components, React Router setup.
+4
+Characters list & profile
+Fetch and display /characters, link to chat.
+5
+Chat functionality
+ChatPage UI, messages list/input, API integration.
+6
+Chat history page
+List past chats (GET /chats), clickable sessions.
+7
+Credits handling
+Display credits, handle exhausted-credit errors.
+8
+State management setup
+Configure Redux store or context for global state.
+9
+Styling & responsiveness
+Implement CSS/styling, ensure mobile layouts.
+10
+Testing (unit + E2E)
+Write tests for key flows, integrate into CI.
+11
+CI/CD and deployment
+Finalize GitHub Actions, deploy to staging/production.
+12
+Documentation and cleanup
+Final edits to docs (this guide), code comments.
+Each task can be broken into subtasks. For example, â€œChat functionalityâ€ might involve endpoints for creating a chat (POST /chats), sending messages, and updating credit count. The tasks are ordered by dependencies and impact, with fundamental setup and auth first.
+Diagrams
+Component Hierarchy: Shown above as a Mermaid flowchart illustrating the parent-child relations among major React components.Data Flow Diagram: The Mermaid flowcharts under â€œData Flowâ€ visualize how user actions trigger API calls and how data moves between UI and backend services.
+References
+Milan Panta, â€œThe Essential Guide to Frontend Technical Documentationâ€, Medium (Apr 2023)ã€1â€ L51-L55ã€‘ã€1â€ L59-L65ã€‘ â€“ guidance on structuring frontend docs (Overview, Components, etc.).
+React official docs â€“ â€œA JavaScript library for building user interfacesâ€ã€10â€ L10-L13ã€‘; Declarative & Component-Based modelã€10â€ L18-L22ã€‘ã€10â€ L26-L29ã€‘.
+Angular official site â€“ â€œThe framework for building scalable web apps with confidence.â€ã€12â€ L22-L25ã€‘
+Vue.js docs â€“ â€œVue is a JavaScript framework for building user interfaces...â€ã€14â€ L176-L179ã€‘
+Svelte tutorial â€“ â€œSvelte is a tool for building web applications... declaratively out of components.â€ã€16â€ L257-L259ã€‘
+Next.js site â€“ â€œNext.js enables you to create high-quality web applications with the power of React components.â€ã€18â€ L18-L19ã€‘
+React Testing Library docs â€“ â€œThe React Testing Library is a very light-weight solution for testing React components... encourages testing like the userâ€ã€33â€ L109-L117ã€‘.
+React accessibility docs â€“ emphasis on semantic HTML and form labelingã€6â€ L52-L58ã€‘ã€6â€ L114-L122ã€‘.
+Axios error handling (DEV article) â€“ centralized error handling with Axios interceptorsã€23â€ L133-L139ã€‘.
+StackOverflow (axios-retry) â€“ â€œaxios-retry uses axios interceptor to retry HTTP requests.â€ã€37â€ L173-L177ã€‘.
+Dev.to (Auth tokens) â€“ â€œRefresh Token: ... stored securely in a cookie (usually httpOnly).â€ã€25â€ L88-L91ã€‘.
+LogRocket â€“ responsive design breakpoints (576px, 768px, 992px, 1200px)ã€21â€ L174-L182ã€‘.
+NamasteDev â€“ frontend caching strategies (browser cache, service workers)ã€27â€ L219-L225ã€‘ã€27â€ L242-L249ã€‘.
+Material UI docs â€“ overview of MUI library (React components, Material Design)ã€39â€ L41-L47ã€‘.
+GitHub Actions docs â€“ Node.js CI workflow example (actions/setup-node, npm build/test steps)ã€29â€ L425-L428ã€‘.
+These sources provide the best practices and examples for topics like documentation structure, component architecture, state management, testing, and deployment, ensuring our frontend documentation is aligned with industry standards. All code examples and diagrams above are illustrative; consult the official framework docs for deeper implementation details.
