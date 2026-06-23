@@ -44,7 +44,7 @@ export function CreditWarning() {
               You&apos;ve used all {dailyLimit} messages for today.{' '}
               <a
                 href="/register"
-                className="font-medium text-primary underline underline-offset-2 hover:text-primary/80"
+                className="font-medium text-primary underline underline-offset-2 hover:text-primary/80 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
               >
                 Create an account
               </a>{' '}

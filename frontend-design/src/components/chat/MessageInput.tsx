@@ -203,10 +203,10 @@ export const MessageInput = forwardRef<MessageInputHandle, MessageInputProps>(
             className={cn(
               'flex-1 resize-none rounded-lg border bg-background px-4 py-3 text-sm',
               'placeholder:text-muted-foreground',
-              'focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-1',
+              'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1',
               'disabled:cursor-not-allowed disabled:opacity-50',
               'min-h-[44px] max-h-[200px] overflow-y-auto',
-              isOverLimit && 'border-destructive focus:ring-destructive',
+              isOverLimit && 'border-destructive focus-visible:ring-destructive',
               isRateLimited && 'border-yellow-500/50'
             )}
           />

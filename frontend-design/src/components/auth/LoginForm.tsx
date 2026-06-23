@@ -38,9 +38,6 @@ export function LoginForm({ redirectUrl }: LoginFormProps) {
   const [generalError, setGeneralError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Track which fields have been touched (blurred)
-  const [touched, setTouched] = useState<Record<string, boolean>>({});
-
   // Validate on each render for button enable/disable
   const { valid } = validateLoginForm(email, password);
 
@@ -61,10 +58,9 @@ export function LoginForm({ redirectUrl }: LoginFormProps) {
     [email, password]
   );
 
-  // Handle blur - mark field as touched and validate
+  // Handle blur - validate the field
   const handleBlur = useCallback(
     (field: string) => {
-      setTouched((prev) => ({ ...prev, [field]: true }));
       validateField(field);
     },
     [validateField]
@@ -76,10 +72,7 @@ export function LoginForm({ redirectUrl }: LoginFormProps) {
       setGeneralError(null);
       setFieldErrors({});
 
-      // Mark all fields as touched on submit
-      setTouched({ email: true, password: true });
-
-      // Client-side validation
+      // Client-side validation on submit
       const validation = validateLoginForm(email, password);
       if (!validation.valid) {
         setFieldErrors(validation.errors);

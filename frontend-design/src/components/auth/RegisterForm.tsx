@@ -32,9 +32,6 @@ export function RegisterForm({ onSuccess }: RegisterFormProps) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
 
-  // Track which fields have been touched (blurred)
-  const [touched, setTouched] = useState<Record<string, boolean>>({});
-
   // UI state
   const [isLoading, setIsLoading] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
@@ -65,10 +62,9 @@ export function RegisterForm({ onSuccess }: RegisterFormProps) {
     [getValidation]
   );
 
-  // Handle blur - mark field as touched and validate
+  // Handle blur - validate the field
   const handleBlur = useCallback(
     (field: string) => {
-      setTouched((prev) => ({ ...prev, [field]: true }));
       validateField(field);
     },
     [validateField]
@@ -112,10 +108,7 @@ export function RegisterForm({ onSuccess }: RegisterFormProps) {
     e.preventDefault();
     setGeneralError(null);
 
-    // Mark all fields as touched on submit
-    setTouched({ name: true, email: true, password: true });
-
-    // Client-side validation
+    // Client-side validation on submit
     const validation = getValidation();
     if (!validation.valid) {
       setFieldErrors(validation.errors);

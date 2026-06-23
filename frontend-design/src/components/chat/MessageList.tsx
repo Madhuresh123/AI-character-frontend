@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useEffect, useCallback } from "react";
+import { useRef, useEffect, useCallback, useState } from "react";
 import type { Message } from "@/types/chat.types";
 import type { MessageError } from "./ChatView";
 import { MessageItem } from "./MessageItem";
@@ -17,6 +17,8 @@ export interface MessageListProps {
   onRetry?: (messageId: string) => void;
   /** Dismiss error handler */
   onDismissError?: (messageId: string) => void;
+  /** Character name for screen reader announcements */
+  characterName?: string;
 }
 
 /**
@@ -40,12 +42,16 @@ export function MessageList({
   messageErrors,
   onRetry,
   onDismissError,
+  characterName,
 }: MessageListProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
   const prevMessageCountRef = useRef<number>(messages.length);
   const prevScrollHeightRef = useRef<number>(0);
   const isNearBottomRef = useRef<boolean>(true);
+
+  // Track the announcement text for the aria-live region
+  const [announcement, setAnnouncement] = useState<string>("");
 
   /**
    * Checks if the user is scrolled near the bottom of the container.
@@ -61,6 +67,7 @@ export function MessageList({
   /**
    * Scroll-to-bottom when new messages are appended (user sent or AI responded).
    * Only auto-scrolls if user was already near the bottom.
+   * Also triggers screen reader announcement for new assistant messages.
    */
   useEffect(() => {
     const container = containerRef.current;
@@ -83,10 +90,22 @@ export function MessageList({
         // New messages at bottom — scroll to bottom
         bottomRef.current?.scrollIntoView({ behavior: "smooth" });
       }
+
+      // Announce new assistant messages to screen readers
+      const newMessages = messages.slice(prevCount);
+      const lastAssistantMessage = newMessages.findLast(
+        (m) => m.role === "assistant"
+      );
+      if (lastAssistantMessage) {
+        const speaker = characterName || "AI";
+        setAnnouncement(`New message from ${speaker}`);
+        // Clear after a short delay so next announcement is detected as a change
+        setTimeout(() => setAnnouncement(""), 1000);
+      }
     }
 
     prevMessageCountRef.current = currentCount;
-  }, [messages.length]);
+  }, [messages, characterName]);
 
   /**
    * Scroll-up detection to trigger loading older messages.
@@ -140,7 +159,7 @@ export function MessageList({
         <div className="flex items-center justify-center py-2">
           <button
             onClick={onLoadMore}
-            className="text-xs text-muted-foreground underline hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="text-xs text-muted-foreground underline hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background rounded-sm px-2 py-1"
           >
             Load older messages
           </button>
@@ -168,16 +187,9 @@ export function MessageList({
         })}
       </div>
 
-      {/* aria-live region for new message announcements */}
-      <div aria-live="polite" aria-atomic="false" className="sr-only">
-        {sortedMessages.length > 0 && (
-          <span>
-            New message from{" "}
-            {sortedMessages[sortedMessages.length - 1]?.role === "assistant"
-              ? "AI"
-              : "you"}
-          </span>
-        )}
+      {/* Visually hidden aria-live region for new message announcements */}
+      <div aria-live="polite" aria-atomic="true" className="sr-only">
+        {announcement}
       </div>
 
       {/* Scroll anchor */}

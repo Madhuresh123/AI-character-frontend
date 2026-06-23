@@ -148,6 +148,27 @@
     cursor: pointer;
   }
 
+  /*
+   * Global focus-visible indicators for all interactive elements.
+   * Ensures 3:1+ contrast ratio against dark background (#131313).
+   * Uses the --ring variable (pink #ec4899) which provides ~5:1 contrast
+   * against the dark background.
+   * Requirements: 15.3
+   */
+  *:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+
+  /* Elements that manage their own focus indicators via Tailwind classes
+     (buttons, inputs, etc.) should suppress the global outline to avoid doubling.
+     The data-slot approach targets shadcn/ui components specifically. */
+  [data-slot="button"]:focus-visible,
+  [data-slot="input"]:focus-visible,
+  [data-radix-collection-item]:focus-visible {
+    outline: none;
+  }
+
   * {
     scrollbar-width: none;
     -ms-overflow-style: none;

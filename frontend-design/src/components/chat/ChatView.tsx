@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useCallback, useRef, useState } from "react";
+import { useMemo, useCallback, useRef, useState, useEffect } from "react";
 import type { Message } from "@/types/chat.types";
 import type { ApiClientError } from "@/services/api-client";
 import { useMessagesQuery } from "@/queries/useMessagesQuery";
@@ -19,6 +19,8 @@ export interface ChatViewProps {
   chatId: string;
   /** Optional character ID for display context */
   characterId?: string;
+  /** Optional character name for screen reader announcements */
+  characterName?: string;
 }
 
 /** Error types that can occur when sending a message */
@@ -47,7 +49,7 @@ const MAX_RETRIES = 3;
  *
  * Requirements: 10.4, 11.3, 11.4, 11.5, 11.6, 11.7, 11.9
  */
-export function ChatView({ chatId, characterId }: ChatViewProps) {
+export function ChatView({ chatId, characterId, characterName }: ChatViewProps) {
   const dispatch = useAppDispatch();
   const { user, isGuest, guestId, creditExhausted } = useAppSelector(
     (state) => state.auth
@@ -69,6 +71,22 @@ export function ChatView({ chatId, characterId }: ChatViewProps) {
 
   const sendMessageMutation = useSendMessageMutation();
   const messageInputRef = useRef<MessageInputHandle>(null);
+  const chatContainerRef = useRef<HTMLDivElement>(null);
+
+  // Focus management: move focus to the message input when chat loads
+  const hasFocusedRef = useRef(false);
+  useEffect(() => {
+    if (!isLoading && !hasFocusedRef.current) {
+      hasFocusedRef.current = true;
+      // Delay slightly to ensure the textarea is rendered
+      requestAnimationFrame(() => {
+        const textarea = chatContainerRef.current?.querySelector<HTMLTextAreaElement>(
+          'textarea'
+        );
+        textarea?.focus();
+      });
+    }
+  }, [isLoading]);
 
   // Track failed messages with their error types and retry counts
   const [messageErrors, setMessageErrors] = useState<Map<string, MessageError>>(
@@ -320,7 +338,7 @@ export function ChatView({ chatId, characterId }: ChatViewProps) {
   }
 
   return (
-    <div className="flex h-full flex-col">
+    <div className="flex h-full flex-col" ref={chatContainerRef}>
       {/* Message list with scroll-to-bottom and pagination */}
       <MessageList
         messages={messages}
@@ -330,6 +348,7 @@ export function ChatView({ chatId, characterId }: ChatViewProps) {
         messageErrors={messageErrors}
         onRetry={handleRetry}
         onDismissError={handleDismissError}
+        characterName={characterName}
       />
 
       {/* Typing indicator — shown while AI response is pending */}

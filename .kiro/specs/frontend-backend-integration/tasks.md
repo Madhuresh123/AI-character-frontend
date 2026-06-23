@@ -334,7 +334,7 @@ This plan migrates the Aether AI Character Chat Platform from React+Vite to Next
     - Show timeout message with "Return to previous" link after 10 seconds
     - _Requirements: 16.1, 16.2, 16.3_
 
-- [-] 12. Error handling and user feedback
+- [x] 12. Error handling and user feedback
   - [x] 12.1 Implement toast notification system
     - Create `src/components/feedback/ToastProvider.tsx` using Sonner
     - 500 errors → toast "Something went wrong..." auto-dismiss 5s + manual close
@@ -348,21 +348,21 @@ This plan migrates the Aether AI Character Chat Platform from React+Vite to Next
     - Update `networkOnline` in uiSlice
     - _Requirements: 17.2_
 
-  - [-] 12.3 Implement error boundaries and retry patterns
+  - [x] 12.3 Implement error boundaries and retry patterns
     - Create `src/components/feedback/ErrorBoundaryFallback.tsx` with error message + "Return to Home"
     - Create `src/components/feedback/RetryButton.tsx` for inline retry on fetch failures
     - Page-level `error.tsx` files for each route group
     - On retry failure: update message to indicate persistent failure, keep retry button
     - _Requirements: 17.3, 17.5, 17.6_
 
-  - [-] 12.4 Implement form validation inline error display
+  - [x] 12.4 Implement form validation inline error display
     - Display validation errors inline adjacent to fields within 200ms of blur/submit
     - Registration: field-specific errors from 400/409 responses
     - Login: generic "Invalid email or password" for 401
     - _Requirements: 17.4, 4.4, 4.5, 5.5_
 
-- [ ] 13. Accessibility compliance
-  - [~] 13.1 Implement accessibility requirements across components
+- [x] 13. Accessibility compliance
+  - [x] 13.1 Implement accessibility requirements across components
     - Use semantic HTML (nav, main, header, button, label, form) throughout all pages
     - Associate every form input with visible label via htmlFor
     - Add visible focus indicators (3:1 contrast) on all interactive elements
@@ -371,7 +371,7 @@ This plan migrates the Aether AI Character Chat Platform from React+Vite to Next
     - Maintain text contrast: 4.5:1 normal text, 3:1 large text
     - _Requirements: 15.1, 15.2, 15.3, 15.5, 15.6_
 
-  - [~] 13.2 Implement ARIA live regions and focus management
+  - [x] 13.2 Implement ARIA live regions and focus management
     - Add `aria-live="polite"` region for new chat message announcements
     - Add `role="alert"` for error messages, credit warnings, validation failures
     - Move focus to first interactive element when modal/chat/dynamic content opens

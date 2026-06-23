@@ -74,7 +74,7 @@ export function MobileDrawer() {
                 className={cn(
                   'flex items-center gap-3 rounded-md px-3 py-3 text-sm font-medium transition-colors',
                   'min-h-[44px] min-w-[44px]',
-                  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50',
+                  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
                   isActive
                     ? 'bg-primary/10 text-primary'
                     : 'text-muted-foreground hover:bg-white/5 hover:text-foreground'
