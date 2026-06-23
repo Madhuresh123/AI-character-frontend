@@ -2,6 +2,9 @@ import type { NextConfig } from 'next';
 import path from 'path';
 
 const nextConfig: NextConfig = {
+  // Enable standalone output for Docker deployments
+  output: 'standalone',
+
   // Set explicit workspace root to avoid lockfile detection warning
   outputFileTracingRoot: path.join(__dirname),
 

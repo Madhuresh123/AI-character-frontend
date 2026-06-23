@@ -390,8 +390,8 @@ This plan migrates the Aether AI Character Chat Platform from React+Vite to Next
     - Ensure CLS < 0.1: set explicit dimensions on images/skeletons, avoid layout shifts
     - _Requirements: 18.1, 18.2, 18.3_
 
-- [ ] 15. Docker and deployment configuration
-  - [~] 15.1 Create multi-stage Dockerfile
+- [x] 15. Docker and deployment configuration
+  - [x] 15.1 Create multi-stage Dockerfile
     - Create Dockerfile with multi-stage build (install → build → production)
     - Final image ≤500 MB uncompressed, exposes single HTTP port
     - Start Next.js production server on container launch
