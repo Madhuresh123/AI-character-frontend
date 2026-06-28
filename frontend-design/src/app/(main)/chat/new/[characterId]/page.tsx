@@ -26,10 +26,16 @@ export default function NewChatPage({
   const router = useRouter();
   const [hasAttempted, setHasAttempted] = useState(false);
 
-  const { user, guestId } = useAppSelector((state) => state.auth);
+  const { user, guestId, accessToken } = useAppSelector((state) => state.auth);
   const createChatMutation = useCreateChatMutation();
 
   const createNewChat = useCallback(() => {
+    // Backend requires auth — if no token, redirect to login
+    if (!accessToken) {
+      router.replace(`/login?redirect=${encodeURIComponent(`/chat/new/${characterId}`)}`);
+      return;
+    }
+
     createChatMutation.mutate(
       {
         characterId,
@@ -38,11 +44,18 @@ export default function NewChatPage({
       },
       {
         onSuccess: (session) => {
+          // Store character info for the chat header to display
+          try {
+            localStorage.setItem(`chat_${session.id}_character`, JSON.stringify({
+              id: characterId,
+              name: characterId, // Will be replaced with actual name if available
+            }));
+          } catch { /* silent */ }
           router.replace(`/chat/${session.id}`);
         },
       }
     );
-  }, [characterId, user?.id, guestId, createChatMutation, router]);
+  }, [characterId, user?.id, guestId, accessToken, createChatMutation, router]);
 
   // Auto-trigger chat creation on mount
   useEffect(() => {

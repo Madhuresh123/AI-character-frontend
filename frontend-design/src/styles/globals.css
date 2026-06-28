@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Geist:wght@300;400;500;600&family=Geist+Mono:wght@400;500&family=Pacifico&display=swap');
+/* Fonts are preloaded via <link> tags in root layout.tsx for better LCP */
 
 @import 'tailwindcss';
 @import 'tw-animate-css';
@@ -234,5 +234,58 @@
     font-size: var(--text-base);
     font-weight: var(--font-weight-normal);
     line-height: 1.5;
+  }
+}
+
+/*
+ * CLS Prevention Utilities
+ * These rules ensure layout stability during loading and image rendering.
+ * Requirements: 18.3 (CLS < 0.1)
+ */
+@layer utilities {
+  /* Prevent layout shift from images by reserving space with aspect-ratio */
+  .img-container {
+    position: relative;
+    overflow: hidden;
+    background-color: var(--muted);
+  }
+
+  /* Prevent font-swap CLS by setting explicit line-height on text containers */
+  .text-stable {
+    line-height: 1.5;
+    min-height: 1.5em;
+  }
+
+  /*
+   * Reserve space for dynamic content containers to prevent CLS.
+   * Used on pages/sections that load async data (chat messages, character lists).
+   */
+  .min-h-content {
+    min-height: 50vh;
+  }
+
+  .min-h-chat {
+    min-height: calc(100vh - 3.5rem - 5rem);
+  }
+}
+
+/*
+ * Font display swap — reduces invisible text during font load (FOIT).
+ * The Google Fonts URL already uses display=swap, but this ensures
+ * any locally loaded fonts also use swap behavior.
+ */
+@font-face {
+  font-display: swap;
+}
+
+/*
+ * content-visibility optimization for off-screen content (INP / LCP).
+ * Skips rendering of below-the-fold items until they're near the viewport.
+ * contain-intrinsic-size prevents CLS by reserving estimated space.
+ */
+@layer utilities {
+  .content-auto {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 300px;
   }
 }

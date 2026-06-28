@@ -24,7 +24,7 @@ export function CreditBadge() {
   if (isLoading) {
     return (
       <div
-        className="inline-flex items-center gap-1.5 rounded-full bg-muted px-3 py-1 text-xs text-muted-foreground"
+        className="inline-flex min-w-[80px] items-center gap-1.5 rounded-full bg-muted px-3 py-1 text-xs text-muted-foreground"
         aria-label="Loading credit information"
       >
         <span className="h-2 w-2 animate-pulse rounded-full bg-muted-foreground" />
@@ -64,7 +64,7 @@ export function CreditBadge() {
 
   return (
     <div
-      className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium ${badgeColor}`}
+      className={`inline-flex min-w-[80px] items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium ${badgeColor}`}
       aria-label={ariaLabel}
       role="status"
     >

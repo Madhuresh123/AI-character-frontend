@@ -171,7 +171,7 @@ export function MessageList({
         {sortedMessages.map((message) => {
           const error = messageErrors?.get(message.id);
           return (
-            <div key={message.id}>
+            <div key={message.id} className="content-auto">
               <MessageItem message={message} hasError={!!error} />
               {error && (
                 <MessageErrorIndicator

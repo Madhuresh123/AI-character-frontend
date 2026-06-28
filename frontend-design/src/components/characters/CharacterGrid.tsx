@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { startTransition } from "react";
 import type { Character } from "@/types/character.types";
 import type { ApiError } from "@/types/api.types";
 import type { PaginationMeta } from "@/types/credit.types";
@@ -52,7 +53,11 @@ export function CharacterGrid({
   const router = useRouter();
 
   const handleCardClick = (characterId: string) => {
-    router.push(`/chat/new/${characterId}`);
+    // Use startTransition to keep interactions responsive (INP < 200ms).
+    // Navigation state updates are non-urgent and shouldn't block the main thread.
+    startTransition(() => {
+      router.push(`/chat/new/${characterId}`);
+    });
   };
 
   // Loading state
@@ -93,16 +98,17 @@ export function CharacterGrid({
 
   return (
     <div className="flex flex-col gap-6">
-      {/* Character grid - responsive: 1 col below 768px, multi-column at ≥768px */}
+      {/* Character grid - responsive: 2 cols mobile, 3 cols sm, 4 cols lg (matches Figma) */}
       <div
-        className="grid grid-cols-1 gap-4 transition-all duration-100 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+        className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3"
         aria-label="Characters"
       >
-        {characters.map((character) => (
+        {characters.map((character, index) => (
           <CharacterCard
             key={character.id}
             character={character}
             onClick={handleCardClick}
+            priority={index < 4}
           />
         ))}
       </div>

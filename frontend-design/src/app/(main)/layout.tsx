@@ -1,8 +1,24 @@
 import { Suspense } from 'react';
-import { Navbar } from '@/components/layout/Navbar';
+import dynamic from 'next/dynamic';
 import { Sidebar } from '@/components/layout/Sidebar';
-import { MobileDrawer } from '@/components/layout/MobileDrawer';
-import { LoadingBar } from '@/components/layout/LoadingBar';
+import { Navbar } from '@/components/layout/Navbar';
+
+/**
+ * Dynamically import non-critical components to reduce initial JS bundle size.
+ * MobileDrawer: only needed on mobile viewports (<768px) — code-split for INP.
+ * LoadingBar: enhances UX but not critical for first render.
+ * Using dynamic() creates separate chunks that load asynchronously,
+ * keeping the main bundle smaller and reducing time to interactive.
+ */
+const MobileDrawer = dynamic(
+  () => import('@/components/layout/MobileDrawer').then((mod) => mod.MobileDrawer),
+  { loading: () => null }
+);
+
+const LoadingBar = dynamic(
+  () => import('@/components/layout/LoadingBar').then((mod) => mod.LoadingBar),
+  { loading: () => null }
+);
 
 export default function MainLayout({
   children,
@@ -10,22 +26,22 @@ export default function MainLayout({
   children: React.ReactNode;
 }) {
   return (
-    <div className="flex min-h-screen overflow-x-hidden">
-      {/* Global loading indicator for route transitions */}
+    <div className="flex h-screen overflow-hidden">
+      {/* Global loading indicator for route transitions (deferred) */}
       <Suspense fallback={null}>
         <LoadingBar />
       </Suspense>
 
-      {/* Desktop sidebar — hidden below 768px */}
+      {/* Desktop sidebar — fixed, never scrolls */}
       <Sidebar />
 
-      {/* Mobile drawer — only renders at <768px */}
+      {/* Mobile drawer — only renders at <768px (code-split) */}
       <MobileDrawer />
 
-      {/* Main content area */}
-      <div className="flex flex-1 flex-col transition-all duration-100">
+      {/* Main content area — this is the only scrollable section */}
+      <div className="flex flex-1 flex-col min-w-0 overflow-hidden">
         <Navbar />
-        <main className="flex-1 overflow-y-auto overflow-x-hidden p-4 md:p-6 transition-all duration-100">
+        <main className="flex-1 overflow-y-auto overflow-x-hidden" style={{ backgroundColor: '#131313' }}>
           {children}
         </main>
       </div>

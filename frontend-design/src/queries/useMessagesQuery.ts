@@ -10,19 +10,18 @@ import { CHATS_STALE_TIME } from './QueryProvider';
  * messages (page 1). Scrolling up fetches previous (older) pages by
  * incrementing the page number.
  *
- * Uses useInfiniteQuery to support scroll-up pagination where older
- * messages are fetched on demand as the user scrolls to the top.
- *
  * @param chatId - The chat session ID
+ * @param userId - The user ID (required by the API)
  * @param pageSize - Number of messages per page (default 50)
  */
 export function useMessagesQuery(
   chatId: string | undefined | null,
+  userId: string | undefined | null,
   pageSize: number = 50
 ) {
   return useInfiniteQuery({
     queryKey: queryKeys.chats.messages(chatId!, 1),
-    queryFn: ({ pageParam = 1 }) => getMessages(chatId!, pageParam, pageSize),
+    queryFn: ({ pageParam = 1 }) => getMessages(chatId!, userId!, pageParam, pageSize),
     initialPageParam: 1,
     getNextPageParam: (lastPage) => {
       // If there are more pages of older messages, return the next page number
@@ -31,7 +30,7 @@ export function useMessagesQuery(
       }
       return undefined;
     },
-    enabled: !!chatId,
+    enabled: !!chatId && !!userId,
     staleTime: CHATS_STALE_TIME,
   });
 }

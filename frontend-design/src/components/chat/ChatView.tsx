@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useCallback, useRef, useState, useEffect } from "react";
+import { useMemo, useCallback, useRef, useState, useEffect, startTransition } from "react";
 import type { Message } from "@/types/chat.types";
 import type { ApiClientError } from "@/services/api-client";
 import { useMessagesQuery } from "@/queries/useMessagesQuery";
@@ -11,6 +11,7 @@ import { useCredits } from "@/hooks/useCredits";
 import { MessageList } from "./MessageList";
 import { MessageInput, type MessageInputHandle } from "./MessageInput";
 import { TypingIndicator } from "./TypingIndicator";
+import { ChatHeader } from "./ChatHeader";
 import { CreditDepletionNotice } from "@/components/credits/CreditDepletionNotice";
 import { CreditWarning } from "@/components/credits/CreditWarning";
 
@@ -67,7 +68,7 @@ export function ChatView({ chatId, characterId, characterName }: ChatViewProps) 
     isFetchingNextPage,
     hasNextPage,
     fetchNextPage,
-  } = useMessagesQuery(chatId);
+  } = useMessagesQuery(chatId, user?.id);
 
   const sendMessageMutation = useSendMessageMutation();
   const messageInputRef = useRef<MessageInputHandle>(null);
@@ -146,6 +147,7 @@ export function ChatView({ chatId, characterId, characterName }: ChatViewProps) 
 
   /**
    * Handle errors from the send message mutation.
+   * Uses startTransition for error state updates to keep INP < 200ms.
    */
   const handleSendError = useCallback(
     (error: unknown) => {
@@ -155,58 +157,56 @@ export function ChatView({ chatId, characterId, characterName }: ChatViewProps) 
       // Re-enable input via imperative handle
       messageInputRef.current?.handleSendComplete();
 
-      switch (errorType) {
-        case "timeout": {
-          // Remove typing indicator (already handled by mutation state),
-          // show error on the message, re-enable input
-          setMessageErrors((prev) => {
-            const next = new Map(prev);
-            next.set(messageId, { messageId, type: "timeout", retryCount: 0 });
-            return next;
-          });
-          break;
-        }
-
-        case "network": {
-          // Show error indicator with retry option (up to 3 attempts)
-          setMessageErrors((prev) => {
-            const next = new Map(prev);
-            const existing = prev.get(messageId);
-            next.set(messageId, {
-              messageId,
-              type: "network",
-              retryCount: existing?.retryCount ?? 0,
+      // Wrap error state updates in startTransition to avoid blocking main thread
+      startTransition(() => {
+        switch (errorType) {
+          case "timeout": {
+            setMessageErrors((prev) => {
+              const next = new Map(prev);
+              next.set(messageId, { messageId, type: "timeout", retryCount: 0 });
+              return next;
             });
-            return next;
-          });
-          break;
-        }
+            break;
+          }
 
-        case "credits": {
-          // Dispatch setCreditExhausted(true) to Redux, disable input
-          dispatch(setCreditExhausted(true));
-          setMessageErrors((prev) => {
-            const next = new Map(prev);
-            next.set(messageId, { messageId, type: "credits", retryCount: 0 });
-            return next;
-          });
-          break;
-        }
-
-        case "service_unavailable": {
-          // Show "AI service temporarily unavailable" message
-          setMessageErrors((prev) => {
-            const next = new Map(prev);
-            next.set(messageId, {
-              messageId,
-              type: "service_unavailable",
-              retryCount: 0,
+          case "network": {
+            setMessageErrors((prev) => {
+              const next = new Map(prev);
+              const existing = prev.get(messageId);
+              next.set(messageId, {
+                messageId,
+                type: "network",
+                retryCount: existing?.retryCount ?? 0,
+              });
+              return next;
             });
-            return next;
-          });
-          break;
+            break;
+          }
+
+          case "credits": {
+            dispatch(setCreditExhausted(true));
+            setMessageErrors((prev) => {
+              const next = new Map(prev);
+              next.set(messageId, { messageId, type: "credits", retryCount: 0 });
+              return next;
+            });
+            break;
+          }
+
+          case "service_unavailable": {
+            setMessageErrors((prev) => {
+              const next = new Map(prev);
+              next.set(messageId, {
+                messageId,
+                type: "service_unavailable",
+                retryCount: 0,
+              });
+              return next;
+            });
+            break;
+          }
         }
-      }
+      });
     },
     [classifyError, dispatch]
   );
@@ -338,7 +338,15 @@ export function ChatView({ chatId, characterId, characterName }: ChatViewProps) 
   }
 
   return (
-    <div className="flex h-full flex-col" ref={chatContainerRef}>
+    <div className="flex h-full min-h-chat flex-col" ref={chatContainerRef}>
+      {/* Character info header */}
+      {characterId && characterName && (
+        <ChatHeader
+          characterId={characterId}
+          characterName={characterName}
+        />
+      )}
+
       {/* Message list with scroll-to-bottom and pagination */}
       <MessageList
         messages={messages}
@@ -367,7 +375,7 @@ export function ChatView({ chatId, characterId, characterName }: ChatViewProps) 
       )}
 
       {/* Message input with imperative handle for rate-limit and send-complete */}
-      <div className="border-t border-border p-4">
+      <div className="shrink-0">
         <MessageInput
           ref={messageInputRef}
           onSend={handleSendMessage}

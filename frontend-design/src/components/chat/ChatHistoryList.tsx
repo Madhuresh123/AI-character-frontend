@@ -1,5 +1,6 @@
 'use client';
 
+import { startTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import type { ChatSession } from '@/types/chat.types';
 import type { ApiError } from '@/types/api.types';
@@ -81,7 +82,10 @@ export function ChatHistoryList({
   const router = useRouter();
 
   const handleSessionClick = (sessionId: string) => {
-    router.push(`/chat/${sessionId}`);
+    // Use startTransition to keep the click interaction responsive (INP < 200ms).
+    startTransition(() => {
+      router.push(`/chat/${sessionId}`);
+    });
   };
 
   // Loading state

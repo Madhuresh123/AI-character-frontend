@@ -9,8 +9,6 @@ import {
   useImperativeHandle,
   forwardRef,
 } from 'react';
-import { Send } from 'lucide-react';
-import { Button } from '@/components/ui/button';
 import { cn } from '@/components/ui/utils';
 import { validateMessageContent } from '@/utils/validation';
 
@@ -182,12 +180,15 @@ export const MessageInput = forwardRef<MessageInputHandle, MessageInputProps>(
         : 'text-muted-foreground';
 
     return (
-      <div className="flex flex-col gap-2 w-full">
+      <div className="flex flex-col gap-2 w-full px-4 lg:px-6 pb-4 lg:pb-6">
         <label htmlFor={inputId} className="sr-only">
           Message input
         </label>
 
-        <div className="relative flex items-end gap-2">
+        <div
+          className="relative flex items-center rounded-xl overflow-hidden border transition-colors"
+          style={{ backgroundColor: '#1e1e1e', borderColor: 'rgba(255,255,255,0.08)' }}
+        >
           {/* Textarea */}
           <textarea
             ref={textareaRef}
@@ -195,58 +196,42 @@ export const MessageInput = forwardRef<MessageInputHandle, MessageInputProps>(
             value={content}
             onChange={handleChange}
             onKeyDown={handleKeyDown}
-            placeholder={isRateLimited ? `Rate limited (${rateLimitCountdown}s)` : placeholder}
+            placeholder={isRateLimited ? `Rate limited (${rateLimitCountdown}s)` : 'Send a message...'}
             disabled={isDisabled}
             rows={1}
             aria-describedby={`${charCountId} ${!validation.valid && !isEmpty ? validationId : ''}`.trim()}
             aria-invalid={!validation.valid && !isEmpty ? true : undefined}
-            className={cn(
-              'flex-1 resize-none rounded-lg border bg-background px-4 py-3 text-sm',
-              'placeholder:text-muted-foreground',
-              'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1',
-              'disabled:cursor-not-allowed disabled:opacity-50',
-              'min-h-[44px] max-h-[200px] overflow-y-auto',
-              isOverLimit && 'border-destructive focus-visible:ring-destructive',
-              isRateLimited && 'border-yellow-500/50'
-            )}
+            className="flex-1 bg-transparent px-4 py-3 text-sm focus:outline-none resize-none min-h-[44px] max-h-[200px] overflow-y-auto disabled:cursor-not-allowed disabled:opacity-50"
+            style={{ color: '#ffffff' }}
           />
 
-          {/* Send button */}
-          <Button
+          {/* Send button — gradient pill */}
+          <button
             type="button"
-            size="icon"
             onClick={handleSend}
             disabled={!canSend}
             aria-label="Send message"
-            className="shrink-0 h-[44px] w-[44px]"
+            className="m-2 px-4 py-2 text-white text-xs font-semibold rounded-lg transition-opacity hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed min-h-[44px]"
+            style={{ background: 'linear-gradient(to right, #c084fc, #ec4899)' }}
           >
-            <Send className="size-4" />
-          </Button>
+            Send
+          </button>
         </div>
 
-        {/* Footer: validation message, character count, rate limit notice */}
+        {/* Footer: validation, rate limit, character count */}
         <div className="flex items-center justify-between px-1">
           <div className="flex-1">
-            {/* Validation error */}
             {!validation.valid && !isEmpty && (
-              <p
-                id={validationId}
-                className="text-xs text-destructive"
-                role="alert"
-              >
+              <p id={validationId} className="text-xs text-destructive" role="alert">
                 {validation.errors.content}
               </p>
             )}
-
-            {/* Rate limit countdown */}
             {isRateLimited && (
               <p className="text-xs text-yellow-500" role="status" aria-live="polite">
                 Too many requests. Retry in {rateLimitCountdown}s
               </p>
             )}
           </div>
-
-          {/* Character count */}
           <span
             id={charCountId}
             className={cn('text-xs tabular-nums', charCountColor)}

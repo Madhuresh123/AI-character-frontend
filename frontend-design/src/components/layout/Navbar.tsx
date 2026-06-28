@@ -1,122 +1,155 @@
 'use client';
 
-import { LogOut, User, Menu } from 'lucide-react';
-import { useAuth } from '@/hooks/useAuth';
+import { Menu, MessageSquare, Headphones, Grid3X3, CalendarDays } from 'lucide-react';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { toggleSidebar } from '@/store/slices/uiSlice';
-import { CreditBadge } from '@/components/credits/CreditBadge';
-import { Button } from '@/components/ui/button';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
-import { cn } from '@/components/ui/utils';
+import { usePathname } from 'next/navigation';
+import Link from 'next/link';
+
+// Design tokens matching Figma
+const C = {
+  primary: "#ec4899",
+  customBlack: "#131313",
+  headerColor: "#ffffff",
+  paraColor: "#9ca3af",
+  gradient: "linear-gradient(to right, #c084fc, #ec4899)",
+};
+
+// Map pathnames to page titles
+function getPageTitle(pathname: string | null): string {
+  if (!pathname) return 'Explore';
+  if (pathname.startsWith('/characters')) return 'Explore';
+  if (pathname.startsWith('/history')) return 'Chat History';
+  if (pathname.startsWith('/chat')) return 'Chat';
+  if (pathname.startsWith('/profile')) return 'Profile';
+  return 'Explore';
+}
 
 export interface NavbarProps {
   className?: string;
 }
 
 /**
- * Top navigation bar displaying:
- * - Hamburger menu (mobile only, <768px)
- * - App name "Aether AI"
- * - CreditBadge
- * - User dropdown menu with logout
- *
- * Requirements: 14.1, 14.2
+ * Top navbar matching Figma exactly:
+ * - Left: page title ("Explore") in white bold text
+ * - Right: icon row (credits, calendar, chat, headphones, grid, user avatar)
+ * - Dark background, thin border bottom
+ * - No search bar (search is NOT in the figma navbar)
  */
 export function Navbar({ className }: NavbarProps) {
   const dispatch = useAppDispatch();
-  const { user, isGuest, isAuthenticated, isLoggingOut, logout } = useAuth();
-  const sidebarOpen = useAppSelector((state) => state.ui.sidebarOpen);
-
-  const displayName = user?.name ?? (isGuest ? 'Guest' : 'User');
+  const { user } = useAppSelector((state) => state.auth);
+  const pathname = usePathname();
+  const pageTitle = getPageTitle(pathname);
 
   return (
     <header
-      className={cn(
-        'sticky top-0 z-40 flex items-center justify-between',
-        'h-14 border-b border-border bg-background/95 backdrop-blur-sm px-4',
-        className
-      )}
+      className={`sticky top-0 z-40 flex items-center justify-between h-16 border-b px-4 lg:px-6 shrink-0 ${className ?? ''}`}
+      style={{
+        backgroundColor: C.customBlack,
+        borderColor: 'rgba(255,255,255,0.08)',
+      }}
       role="banner"
     >
-      {/* Left section: hamburger + app name */}
+      {/* Left: Mobile hamburger + Page title */}
       <div className="flex items-center gap-3">
-        {/* Hamburger toggle — visible only on mobile (<768px) */}
-        <Button
-          variant="ghost"
-          size="icon"
-          className="md:hidden min-h-[44px] min-w-[44px]"
+        <button
+          className="md:hidden p-1.5 rounded-lg transition-colors hover:bg-white/5 min-h-[44px] min-w-[44px] flex items-center justify-center"
           onClick={() => dispatch(toggleSidebar())}
-          aria-label={sidebarOpen ? 'Close navigation menu' : 'Open navigation menu'}
-          aria-expanded={sidebarOpen}
-          aria-controls="mobile-drawer"
+          style={{ color: C.primary }}
+          aria-label="Open navigation menu"
         >
-          <Menu className="size-5" aria-hidden="true" />
-        </Button>
+          <Menu size={22} />
+        </button>
 
-        {/* App name — hidden on very small screens to save space */}
-        <span className="text-base font-bold text-primary sm:text-lg">
+        {/* Mobile brand */}
+        <span
+          className="md:hidden text-base font-semibold"
+          style={{ fontFamily: "'DM Serif Display', serif", color: C.primary }}
+        >
           Aether AI
         </span>
+
+        {/* Desktop: page title */}
+        <h1
+          className="hidden md:block text-lg font-semibold"
+          style={{ color: C.headerColor }}
+        >
+          {pageTitle}
+        </h1>
       </div>
 
-      {/* Right section: credits + user menu */}
-      <div className="flex items-center gap-3">
-        <CreditBadge />
+      {/* Right: icon row + user avatar */}
+      <div className="flex items-center gap-1">
+        {/* Credits badge */}
+        <button
+          className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg transition-colors hover:bg-white/5"
+          style={{ color: C.paraColor }}
+          aria-label="Credits"
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+            <rect x="2" y="6" width="20" height="12" rx="2" />
+            <path d="M2 10h20" />
+          </svg>
+          <span className="text-xs font-mono">0</span>
+        </button>
 
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="min-h-[44px] min-w-[44px] rounded-full"
-              aria-label="User menu"
-            >
-              <User className="size-5" aria-hidden="true" />
-            </Button>
-          </DropdownMenuTrigger>
+        {/* Calendar */}
+        <button
+          className="hidden sm:flex items-center justify-center w-9 h-9 rounded-lg transition-colors hover:bg-white/5"
+          style={{ color: C.paraColor }}
+          aria-label="Calendar"
+        >
+          <CalendarDays size={18} />
+        </button>
 
-          <DropdownMenuContent align="end" className="w-52">
-            <DropdownMenuLabel className="font-normal">
-              <div className="flex flex-col space-y-1">
-                <p className="text-sm font-medium leading-none">{displayName}</p>
-                {user?.email && (
-                  <p className="text-xs text-muted-foreground truncate">
-                    {user.email}
-                  </p>
-                )}
-                {isGuest && (
-                  <p className="text-xs text-muted-foreground">Guest session</p>
-                )}
-              </div>
-            </DropdownMenuLabel>
-            <DropdownMenuSeparator />
+        {/* Chat */}
+        <button
+          className="hidden sm:flex items-center justify-center w-9 h-9 rounded-lg transition-colors hover:bg-white/5"
+          style={{ color: C.paraColor }}
+          aria-label="Messages"
+        >
+          <MessageSquare size={18} />
+        </button>
 
-            {isAuthenticated && (
-              <DropdownMenuItem
-                onClick={logout}
-                disabled={isLoggingOut}
-                variant="destructive"
-                className="min-h-[44px] cursor-pointer"
-              >
-                <LogOut className="size-4" aria-hidden="true" />
-                <span>{isLoggingOut ? 'Logging out...' : 'Log out'}</span>
-              </DropdownMenuItem>
-            )}
+        {/* Headphones */}
+        <button
+          className="hidden sm:flex items-center justify-center w-9 h-9 rounded-lg transition-colors hover:bg-white/5"
+          style={{ color: C.paraColor }}
+          aria-label="Support"
+        >
+          <Headphones size={18} />
+        </button>
 
-            {!isAuthenticated && isGuest && (
-              <DropdownMenuItem asChild className="min-h-[44px] cursor-pointer">
-                <a href="/login">Sign in</a>
-              </DropdownMenuItem>
-            )}
-          </DropdownMenuContent>
-        </DropdownMenu>
+        {/* Grid */}
+        <button
+          className="hidden sm:flex items-center justify-center w-9 h-9 rounded-lg transition-colors hover:bg-white/5"
+          style={{ color: C.paraColor }}
+          aria-label="Apps"
+        >
+          <Grid3X3 size={18} />
+        </button>
+
+        {/* User avatar */}
+        {user ? (
+          <Link
+            href="/profile"
+            className="w-9 h-9 rounded-full flex items-center justify-center text-sm font-bold text-white ml-2"
+            style={{ background: C.gradient }}
+            aria-label="Profile"
+          >
+            {user.name?.charAt(0).toUpperCase() || 'U'}
+          </Link>
+        ) : (
+          <Link
+            href="/login"
+            className="w-9 h-9 rounded-full flex items-center justify-center text-sm font-bold text-white ml-2"
+            style={{ backgroundColor: 'rgba(255,255,255,0.15)', border: '1.5px solid rgba(255,255,255,0.25)' }}
+            aria-label="Sign in"
+          >
+            ?
+          </Link>
+        )}
       </div>
     </header>
   );

@@ -1,65 +1,70 @@
-'use client';
+import { Suspense } from 'react';
+import { getCharactersServer } from '@/services/character.server';
+import { CharactersClient } from './CharactersClient';
+import { CharacterSkeletonGrid } from '@/components/characters/CharacterSkeleton';
+import { FeaturedBanner } from '@/components/characters/FeaturedBanner';
 
-import { useSearchParams, useRouter } from 'next/navigation';
-import { useCharactersQuery } from '@/queries/useCharactersQuery';
-import { CharacterGrid } from '@/components/characters/CharacterGrid';
+export const revalidate = 300;
 
-/**
- * Characters page — displays the character catalog with pagination.
- *
- * - Reads `page` from URL search params (defaults to 1)
- * - Uses useCharactersQuery hook for data fetching with React Query
- * - On page change: updates URL query params via router.push
- * - On card click: navigates to /chat/new/{characterId} to start a new chat
- *
- * Requirements: 9.1, 9.8, 16.1
- */
-export default function CharactersPage() {
-  const searchParams = useSearchParams();
-  const router = useRouter();
+// Design tokens
+const C = {
+  headerColor: "#ffffff",
+  paraColor: "#9ca3af",
+  gradient: "linear-gradient(to right, #c084fc, #ec4899)",
+};
 
-  const currentPage = Number(searchParams.get('page')) || 1;
-  const pageSize = 20;
-
-  const { data, isLoading, error, refetch } = useCharactersQuery(currentPage, pageSize);
-
-  const handlePageChange = (page: number) => {
-    const params = new URLSearchParams(searchParams.toString());
-    if (page === 1) {
-      params.delete('page');
-    } else {
-      params.set('page', String(page));
-    }
-    const query = params.toString();
-    router.push(query ? `/characters?${query}` : '/characters');
-  };
+export default async function CharactersPage() {
+  const data = await getCharactersServer(1, 20);
 
   return (
-    <section className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-      <header className="mb-6">
-        <h1 className="text-2xl font-bold text-foreground">Characters</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Browse AI characters and start a conversation
-        </p>
-      </header>
+    <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
+      <div className="flex-1 overflow-y-auto">
+        <div className="px-3 lg:px-6 py-4 lg:py-6">
+          {/* Featured banner matching Figma */}
+          <FeaturedBanner />
 
-      <CharacterGrid
-        characters={data?.items ?? []}
-        isLoading={isLoading}
-        error={error}
-        onRetry={() => refetch()}
-        pagination={
-          data
-            ? {
-                page: data.page,
-                pages: data.pages,
-                total: data.total,
-                page_size: data.page_size,
+          {/* Section header matching Figma */}
+          <div className="flex items-center justify-between mb-4 lg:mb-5">
+            <div>
+              <h1
+                className="text-lg lg:text-xl font-bold"
+                style={{ fontFamily: "'DM Serif Display', serif" }}
+              >
+                <span style={{ color: C.headerColor }}>Featured </span>
+                <span
+                  style={{
+                    background: C.gradient,
+                    WebkitBackgroundClip: "text",
+                    WebkitTextFillColor: "transparent",
+                  }}
+                >
+                  Companions
+                </span>
+              </h1>
+              <p className="text-xs mt-0.5" style={{ color: C.paraColor }}>
+                {data?.total ?? 0} companions
+              </p>
+            </div>
+          </div>
+
+          {/* Character grid */}
+          <Suspense fallback={<CharacterSkeletonGrid count={8} />}>
+            <CharactersClient
+              initialCharacters={data?.items ?? null}
+              initialPagination={
+                data
+                  ? {
+                      page: data.page,
+                      pages: data.pages,
+                      total: data.total,
+                      page_size: data.page_size,
+                    }
+                  : null
               }
-            : null
-        }
-        onPageChange={handlePageChange}
-      />
-    </section>
+            />
+          </Suspense>
+        </div>
+      </div>
+    </div>
   );
 }

@@ -112,7 +112,7 @@ apiClient.interceptors.response.use(
       error.response?.status !== 401 ||
       !originalRequest ||
       originalRequest._retry ||
-      originalRequest.url === '/v1/auth/refresh'
+      originalRequest.url === '/auth/refresh'
     ) {
       return Promise.reject(error);
     }
@@ -137,9 +137,9 @@ apiClient.interceptors.response.use(
     originalRequest._retry = true;
 
     try {
-      // Call POST /api/v1/auth/refresh — refresh token cookie is sent automatically
+      // Call POST /api/auth/refresh — refresh token cookie is sent automatically
       const refreshResponse = await axios.post(
-        `${apiClient.defaults.baseURL}/v1/auth/refresh`,
+        `${apiClient.defaults.baseURL}/auth/refresh`,
         {},
         { withCredentials: true, timeout: 30000 }
       );

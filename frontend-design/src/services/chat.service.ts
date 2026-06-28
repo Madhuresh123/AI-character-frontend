@@ -5,12 +5,10 @@ import type { PaginatedResponse } from '@/types/api.types';
 /**
  * Chat service — handles API calls for chat sessions and messages.
  *
- * Endpoints:
- * - POST /v1/chats → creates a new chat session
- * - GET /v1/chats?page={page}&page_size={pageSize} → PaginatedResponse<ChatSession>
- * - GET /v1/chats/{chatId}/messages?page={page}&page_size={pageSize} → PaginatedResponse<Message>
- * - POST /v1/chats/{chatId}/messages → sends a message, returns AI response
- * - GET /v1/credits → returns credit info (fallback)
+ * Endpoints (relative to baseURL http://localhost:8000/api):
+ * - POST /chat/sessions → creates a new chat session
+ * - POST /chat/sessions/{sessionId}/messages → sends a message, returns AI response
+ * - GET /chat/sessions/{sessionId}/messages → get message history (paginated)
  */
 
 /**
@@ -30,7 +28,7 @@ export async function createChat(
   if (userId) body.user_id = userId;
   if (guestId) body.guest_id = guestId;
 
-  const response = await apiClient.post<ChatSession>('/v1/chats', body);
+  const response = await apiClient.post<ChatSession>('/chat/sessions', body);
   return response.data;
 }
 
@@ -46,7 +44,7 @@ export async function getChats(
   pageSize: number = 20
 ): Promise<PaginatedResponse<ChatSession>> {
   const response = await apiClient.get<PaginatedResponse<ChatSession>>(
-    '/v1/chats',
+    '/chat/sessions',
     {
       params: {
         page,
@@ -61,19 +59,22 @@ export async function getChats(
  * Fetch a paginated list of messages for a chat session.
  *
  * @param chatId - The chat session ID
+ * @param userId - The user ID (required by the API)
  * @param page - Page number (1-based)
  * @param pageSize - Number of messages per page
  * @returns Paginated response with message items and metadata
  */
 export async function getMessages(
   chatId: string,
+  userId: string,
   page: number = 1,
   pageSize: number = 50
 ): Promise<PaginatedResponse<Message>> {
   const response = await apiClient.get<PaginatedResponse<Message>>(
-    `/v1/chats/${chatId}/messages`,
+    `/chat/sessions/${chatId}/messages`,
     {
       params: {
+        user_id: userId,
         page,
         page_size: pageSize,
       },
@@ -97,7 +98,7 @@ export async function sendMessage(
   userId: string
 ): Promise<AIMessageResponse> {
   const response = await apiClient.post<AIMessageResponse>(
-    `/v1/chats/${chatId}/messages`,
+    `/chat/sessions/${chatId}/messages`,
     { content, user_id: userId }
   );
   return response.data;
@@ -105,12 +106,11 @@ export async function sendMessage(
 
 /**
  * Fetch credit information (fallback endpoint).
- *
- * Used when we need to check credit status outside of a message send flow.
- *
- * @returns Credit information object
+ * Note: Based on the API schema, there's no dedicated credits endpoint.
+ * Credits are enforced server-side via 403 responses.
  */
 export async function getCreditsFallback(): Promise<unknown> {
-  const response = await apiClient.get('/v1/credits');
-  return response.data;
+  // The API doesn't have a dedicated credits endpoint
+  // Credit enforcement is done via HTTP 403 on message send
+  return { remaining: null, daily_limit: null };
 }

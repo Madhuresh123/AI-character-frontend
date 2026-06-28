@@ -45,7 +45,7 @@ function HistoryContent() {
   };
 
   return (
-    <section className="mx-auto max-w-3xl px-4 py-8 sm:px-6 lg:px-8">
+    <section className="mx-auto min-h-content max-w-3xl px-4 py-8 sm:px-6 lg:px-8">
       <header className="mb-6">
         <h1 className="text-2xl font-bold text-foreground">Chat History</h1>
         <p className="mt-1 text-sm text-muted-foreground">

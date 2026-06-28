@@ -5,9 +5,9 @@ import type { PaginatedResponse } from '@/types/api.types';
 /**
  * Character service — handles API calls for character data.
  *
- * Endpoints:
- * - GET /v1/characters?page={page}&page_size={pageSize} → PaginatedResponse<Character>
- * - GET /v1/characters/{id} → Character
+ * Endpoints (relative to baseURL http://localhost:8000/api):
+ * - GET /characters?page={page}&page_size={pageSize} → PaginatedResponse<Character>
+ * - GET /characters/{id} → Character
  */
 
 /**
@@ -22,7 +22,7 @@ export async function getCharacters(
   pageSize: number = 20
 ): Promise<PaginatedResponse<Character>> {
   const response = await apiClient.get<PaginatedResponse<Character>>(
-    '/v1/characters',
+    '/characters',
     {
       params: {
         page,
@@ -40,6 +40,6 @@ export async function getCharacters(
  * @returns The character object
  */
 export async function getCharacter(id: string): Promise<Character> {
-  const response = await apiClient.get<Character>(`/v1/characters/${id}`);
+  const response = await apiClient.get<Character>(`/characters/${id}`);
   return response.data;
 }

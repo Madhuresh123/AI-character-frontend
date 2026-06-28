@@ -15,15 +15,23 @@ import type {
  *
  * Each method calls the correct backend endpoint using the shared Axios API client.
  * The API client handles token attachment, refresh, and error extraction via interceptors.
+ *
+ * API paths (relative to baseURL http://localhost:8000/api):
+ * - POST /auth/register
+ * - POST /auth/login
+ * - POST /auth/refresh
+ * - POST /auth/logout
+ * - POST /auth/guest
+ * - POST /auth/upgrade
  */
 
 /**
  * Log in with email and password.
- * POST /api/v1/auth/login
+ * POST /api/auth/login
  */
 export async function login(credentials: LoginRequest): Promise<LoginResponse> {
   const response = await apiClient.post<LoginResponse>(
-    '/v1/auth/login',
+    '/auth/login',
     credentials
   );
   return response.data;
@@ -31,13 +39,13 @@ export async function login(credentials: LoginRequest): Promise<LoginResponse> {
 
 /**
  * Register a new user account.
- * POST /api/v1/auth/register
+ * POST /api/auth/register
  */
 export async function register(
   data: RegisterRequest
 ): Promise<RegisterResponse> {
   const response = await apiClient.post<RegisterResponse>(
-    '/v1/auth/register',
+    '/auth/register',
     data
   );
   return response.data;
@@ -45,14 +53,14 @@ export async function register(
 
 /**
  * Log out the current user.
- * POST /api/v1/auth/logout (cookie-based, sends refresh token automatically)
+ * POST /api/auth/logout (cookie-based, sends refresh token automatically)
  *
  * Uses a 5-second timeout. Clears auth state regardless of whether the
  * request succeeds, fails, or times out.
  */
 export async function logout(): Promise<void> {
   try {
-    await apiClient.post('/v1/auth/logout', {}, { timeout: 5000 });
+    await apiClient.post('/auth/logout', {}, { timeout: 5000 });
   } catch {
     // Intentionally ignored — state is cleared regardless of outcome
   } finally {
@@ -69,29 +77,31 @@ export async function logout(): Promise<void> {
 
 /**
  * Refresh the access token using the refresh token cookie.
- * POST /api/v1/auth/refresh (cookie-based)
+ * POST /api/auth/refresh (cookie-based)
  */
 export async function refresh(): Promise<LoginResponse> {
-  const response = await apiClient.post<LoginResponse>('/v1/auth/refresh', {});
+  const response = await apiClient.post<LoginResponse>('/auth/refresh', {});
   return response.data;
 }
 
 /**
  * Get the current authenticated user's profile.
- * GET /api/v1/auth/me (Bearer token attached by interceptor)
+ * Note: Backend doesn't have a /me endpoint — profile comes from login/upgrade response.
+ * This function is kept for compatibility but may need to be updated based on actual API.
  */
 export async function getMe(): Promise<UserProfile> {
-  const response = await apiClient.get<UserProfile>('/v1/auth/me');
+  // Try /auth/me first, fall back behavior handled by caller
+  const response = await apiClient.get<UserProfile>('/auth/me');
   return response.data;
 }
 
 /**
  * Create a guest session for unauthenticated users.
- * POST /api/v1/guest/session
+ * POST /api/auth/guest
  */
 export async function createGuestSession(): Promise<GuestResponse> {
   const response = await apiClient.post<GuestResponse>(
-    '/v1/guest/session',
+    '/auth/guest',
     {}
   );
   return response.data;

@@ -158,7 +158,7 @@ This plan migrates the Aether AI Character Chat Platform from React+Vite to Next
     - Verify auth state is cleared in all cases
     - **Validates: Requirements 7.2, 7.3**
 
-- [~] 5. Checkpoint - Core infrastructure verification
+- [x] 5. Checkpoint - Core infrastructure verification
   - Ensure all tests pass, ask the user if questions arise.
 
 - [x] 6. Session management and route protection
@@ -302,7 +302,7 @@ This plan migrates the Aether AI Character Chat Platform from React+Vite to Next
     - Verify: input blocked when remaining=0; display always "{remaining} / {daily_limit}"; warning iff 0 < remaining ≤ 2
     - **Validates: Requirements 8.7, 12.2, 12.4, 12.5**
 
-- [~] 10. Checkpoint - Feature modules verification
+- [x] 10. Checkpoint - Feature modules verification
   - Ensure all tests pass, ask the user if questions arise.
 
 - [x] 11. Layout, navigation, and responsive design
@@ -377,14 +377,14 @@ This plan migrates the Aether AI Character Chat Platform from React+Vite to Next
     - Move focus to first interactive element when modal/chat/dynamic content opens
     - _Requirements: 15.4, 15.7, 15.8_
 
-- [ ] 14. Performance optimization
-  - [~] 14.1 Implement image optimization and caching
+- [x] 14. Performance optimization
+  - [x] 14.1 Implement image optimization and caching
     - Use Next.js `<Image>` component for character avatars with lazy loading, responsive sizes, WebP
     - Configure static asset Cache-Control headers (min 1hr max-age for hashed assets)
     - Implement ISR for Characters page (can be statically regenerated)
     - _Requirements: 18.4, 18.5, 19.7_
 
-  - [~] 14.2 Optimize for Core Web Vitals
+  - [x] 14.2 Optimize for Core Web Vitals
     - Ensure LCP < 2.5s: optimize critical rendering path, preload key assets
     - Ensure INP < 200ms: avoid long tasks, defer non-critical JS
     - Ensure CLS < 0.1: set explicit dimensions on images/skeletons, avoid layout shifts
@@ -398,8 +398,8 @@ This plan migrates the Aether AI Character Chat Platform from React+Vite to Next
     - Health-check responds at root path within 30s of start
     - _Requirements: 1.4, 1.6_
 
-- [ ] 16. Integration wiring and final verification
-  - [~] 16.1 Wire all pages, providers, and navigation together
+- [x] 16. Integration wiring and final verification
+  - [x] 16.1 Wire all pages, providers, and navigation together
     - Ensure root layout nests: Redux Provider → React Query Provider → GuestSessionProvider → Auth rehydration
     - Wire all route groups: (auth)/login, (auth)/register, (main)/characters, (main)/chat/*, (main)/history, (main)/profile
     - Verify login redirect flow preserves destination URL
@@ -407,14 +407,14 @@ This plan migrates the Aether AI Character Chat Platform from React+Vite to Next
     - Verify guest session creates on first visit and enables chat
     - _Requirements: 13.4, 13.6, 5.4, 7.4, 8.3_
 
-  - [~] 16.2 Write integration tests for critical flows
+  - [x] 16.2 Write integration tests for critical flows
     - Auth flow: login → profile fetch → state update → redirect (MSW)
     - Token refresh: 401 → refresh → retry → success (MSW)
     - Chat lifecycle: create session → send message → credit update (MSW)
     - Guest session: no cookie → create → browse → chat → credit depletion (MSW)
     - _Requirements: 5.3, 6.3, 10.1, 8.1_
 
-  - [~] 16.3 Write E2E tests with Playwright
+  - [x] 16.3 Write E2E tests with Playwright
     - Happy path: register → login → browse characters → start chat → send messages → logout
     - Error scenario: invalid login → error display → retry → success
     - Credit depletion: send messages until exhausted → verify UI lockout
@@ -422,7 +422,7 @@ This plan migrates the Aether AI Character Chat Platform from React+Vite to Next
     - Include axe-core accessibility audit on each page
     - _Requirements: 15.1–15.8, 14.1–14.6_
 
-- [~] 17. Final checkpoint - Full integration verification
+- [x] 17. Final checkpoint - Full integration verification
   - Ensure all tests pass, ask the user if questions arise.
 
 ## Notes
