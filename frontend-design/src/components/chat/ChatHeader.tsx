@@ -46,13 +46,18 @@ export function ChatHeader({ characterId, characterName, characterDescription }:
     >
       {/* Character avatar */}
       <div
-        className="w-10 h-10 rounded-full flex items-center justify-center text-xl shrink-0"
+        className="w-10 h-10 rounded-full overflow-hidden flex items-center justify-center text-xl shrink-0"
         style={{
           background: `radial-gradient(ellipse, ${color}55, #1a1a1a)`,
           border: `1.5px solid ${color}44`,
         }}
       >
-        {emoji}
+        <img
+          src={`/AI characters profile picture/${characterName}.png`}
+          alt={characterName}
+          className="w-full h-full object-cover"
+          onError={(e) => { (e.currentTarget).style.display = 'none'; }}
+        />
       </div>
 
       {/* Character info */}

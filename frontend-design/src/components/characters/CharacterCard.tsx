@@ -65,8 +65,12 @@ export interface CharacterCardProps {
  */
 export function CharacterCard({ character, onClick }: CharacterCardProps) {
   const [saved, setSaved] = useState(false);
+  const [imgError, setImgError] = useState(false);
   const color = getCharacterColor(character.id);
   const emoji = getCharacterEmoji(character.id, character.name);
+
+  // Try to load profile picture from /AI characters profile picture/{name}.png
+  const profilePicUrl = `/AI characters profile picture/${character.name}.png`;
 
   return (
     <article
@@ -108,14 +112,23 @@ export function CharacterCard({ character, onClick }: CharacterCardProps) {
         <div className="absolute inset-0 flex items-center justify-center select-none pointer-events-none">
           <span style={{ fontSize: 90, opacity: 0.12, lineHeight: 1 }}>{emoji}</span>
         </div>
-        {/* Centered emoji pill */}
+        {/* Centered profile pic or emoji pill */}
         <div className="absolute inset-0 flex items-center justify-center">
-          <div
-            className="w-16 h-16 rounded-2xl flex items-center justify-center text-3xl shadow-lg"
-            style={{ backgroundColor: color + "28", border: `1.5px solid ${color}55` }}
-          >
-            {emoji}
-          </div>
+          {!imgError ? (
+            <img
+              src={profilePicUrl}
+              alt={character.name}
+              className="absolute inset-0 w-full h-full object-cover"
+              onError={() => setImgError(true)}
+            />
+          ) : (
+            <div
+              className="w-16 h-16 rounded-2xl flex items-center justify-center text-3xl shadow-lg"
+              style={{ backgroundColor: color + "28", border: `1.5px solid ${color}55` }}
+            >
+              {emoji}
+            </div>
+          )}
         </div>
         {/* Role badge top-left */}
         <span

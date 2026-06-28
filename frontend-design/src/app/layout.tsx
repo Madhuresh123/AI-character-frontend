@@ -9,6 +9,10 @@ import '@/styles/globals.css';
 export const metadata: Metadata = {
   title: process.env.NEXT_PUBLIC_APP_NAME || 'Aether AI',
   description: 'AI Character Chat Platform — browse virtual AI characters and engage in conversations.',
+  icons: {
+    icon: '/logo/logo.png',
+    apple: '/logo/logo.png',
+  },
 };
 
 export const viewport: Viewport = {

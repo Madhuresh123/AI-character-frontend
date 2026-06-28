@@ -205,13 +205,18 @@ export function ChatHistorySidebar({ activeChatId, onSelectChat, onNewChat }: Ch
                 {/* Avatar */}
                 <div className="relative shrink-0">
                   <div
-                    className="w-10 h-10 rounded-full flex items-center justify-center text-lg"
+                    className="w-10 h-10 rounded-full overflow-hidden flex items-center justify-center text-lg"
                     style={{
                       background: `radial-gradient(ellipse, ${color}55, #1a1a1a)`,
                       border: `1.5px solid ${color}44`,
                     }}
                   >
-                    {emoji}
+                    <img
+                      src={`/AI characters profile picture/${session.character.name}.png`}
+                      alt={session.character.name}
+                      className="w-full h-full object-cover"
+                      onError={(e) => { (e.currentTarget).style.display = 'none'; }}
+                    />
                   </div>
                   {/* Online indicator */}
                   <div
