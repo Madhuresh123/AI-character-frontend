@@ -1,9 +1,9 @@
 # =============================================================================
 # Stage 1: Install dependencies
 # =============================================================================
-FROM node:20-alpine AS install
+FROM node:22-alpine AS install
 
-RUN corepack enable && corepack prepare pnpm@latest --activate
+RUN corepack enable && corepack prepare pnpm@9.15.0 --activate
 
 WORKDIR /app
 
@@ -15,9 +15,9 @@ RUN pnpm install --frozen-lockfile
 # =============================================================================
 # Stage 2: Build the Next.js application
 # =============================================================================
-FROM node:20-alpine AS build
+FROM node:22-alpine AS build
 
-RUN corepack enable && corepack prepare pnpm@latest --activate
+RUN corepack enable && corepack prepare pnpm@9.15.0 --activate
 
 WORKDIR /app
 
@@ -39,12 +39,12 @@ ENV NEXT_PUBLIC_GUEST_CREDIT_LIMIT=$NEXT_PUBLIC_GUEST_CREDIT_LIMIT
 ENV NEXT_PUBLIC_FREE_CREDIT_LIMIT=$NEXT_PUBLIC_FREE_CREDIT_LIMIT
 
 # Build the Next.js standalone output
-RUN pnpm build
+RUN npx next build
 
 # =============================================================================
 # Stage 3: Production image
 # =============================================================================
-FROM node:20-alpine AS production
+FROM node:22-alpine AS production
 
 WORKDIR /app
 

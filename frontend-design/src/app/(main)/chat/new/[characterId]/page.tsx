@@ -28,6 +28,21 @@ export default function NewChatPage({
 
   const { user, guestId, accessToken } = useAppSelector((state) => state.auth);
   const createChatMutation = useCreateChatMutation();
+  const [charName, setCharName] = useState<string | null>(null); // null = loading
+
+  // Fetch character name on mount
+  useEffect(() => {
+    async function fetchName() {
+      try {
+        const { getCharacter } = await import('@/services/character.service');
+        const character = await getCharacter(characterId);
+        setCharName(character.name);
+      } catch {
+        setCharName(''); // failed but allow chat to proceed
+      }
+    }
+    fetchName();
+  }, [characterId]);
 
   const createNewChat = useCallback(() => {
     // Backend requires auth — if no token, redirect to login
@@ -44,26 +59,26 @@ export default function NewChatPage({
       },
       {
         onSuccess: (session) => {
-          // Store character info for the chat header to display
+          // Store character info with actual name for the chat header
           try {
             localStorage.setItem(`chat_${session.id}_character`, JSON.stringify({
               id: characterId,
-              name: characterId, // Will be replaced with actual name if available
+              name: charName || 'AI Character',
             }));
           } catch { /* silent */ }
           router.replace(`/chat/${session.id}`);
         },
       }
     );
-  }, [characterId, user?.id, guestId, accessToken, createChatMutation, router]);
+  }, [characterId, user?.id, guestId, accessToken, charName, createChatMutation, router]);
 
-  // Auto-trigger chat creation on mount
+  // Auto-trigger chat creation AFTER character name is fetched
   useEffect(() => {
-    if (!hasAttempted) {
+    if (!hasAttempted && charName !== null) {
       setHasAttempted(true);
       createNewChat();
     }
-  }, [hasAttempted, createNewChat]);
+  }, [hasAttempted, charName, createNewChat]);
 
   // Loading state
   if (createChatMutation.isPending) {

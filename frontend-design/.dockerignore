@@ -33,6 +33,9 @@ test-results
 .DS_Store
 Thumbs.db
 
+# Workspace config (not needed in Docker - single package)
+pnpm-workspace.yaml
+
 # Debug
 npm-debug.log*
 pnpm-debug.log*

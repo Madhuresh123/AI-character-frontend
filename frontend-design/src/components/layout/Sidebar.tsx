@@ -44,7 +44,7 @@ export function Sidebar({ className }: SidebarProps) {
     <aside
       className={`hidden md:flex md:flex-col shrink-0 border-r transition-all duration-300 overflow-hidden h-full ${className ?? ''}`}
       style={{
-        width: open ? '180px' : '64px',
+        width: open ? '200px' : '64px',
         backgroundColor: C.customBlack,
         borderColor: 'rgba(255,255,255,0.08)',
       }}
@@ -79,8 +79,8 @@ export function Sidebar({ className }: SidebarProps) {
 
       {/* Nav items */}
       <nav
-        className="flex-1 overflow-y-auto space-y-1"
-        style={{ padding: open ? '20px 12px' : '20px 8px' }}
+        className="flex-1 overflow-y-auto space-y-2"
+        style={{ padding: open ? '20px 10px' : '20px 8px' }}
       >
         {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
           const isActive = pathname === href || (href === '/characters' && pathname?.startsWith('/chat'));
