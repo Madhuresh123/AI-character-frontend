@@ -2,9 +2,10 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Compass, MessageSquare, Users, User, Menu, Sparkles } from 'lucide-react';
 import { useAppSelector } from '@/store/hooks';
+import apiClient from '@/services/api-client';
 
 // Design tokens matching original Figma
 const C = {
@@ -39,6 +40,39 @@ export function Sidebar({ className }: SidebarProps) {
   const [open, setOpen] = useState(true);
   const pathname = usePathname();
   const user = useAppSelector((s) => s.auth.user);
+  const [chatHref, setChatHref] = useState('/history');
+
+  useEffect(() => {
+    // 1. Try reading from localStorage
+    const lastChatId = localStorage.getItem('last_chat_id');
+    if (lastChatId) {
+      setChatHref(`/chat/${lastChatId}`);
+      return;
+    }
+
+    // 2. Fetch from API if logged in
+    async function fetchLastChat() {
+      if (user?.id) {
+        try {
+          const res = await apiClient.get('/chat/sessions', {
+            params: { user_id: user.id },
+          });
+          const data = Array.isArray(res.data) ? res.data : res.data?.items || [];
+          if (data.length > 0) {
+            const mostRecent = data[0];
+            const chatId = mostRecent.session_id || mostRecent.id;
+            if (chatId) {
+              setChatHref(`/chat/${chatId}`);
+              localStorage.setItem('last_chat_id', chatId);
+            }
+          }
+        } catch {
+          // Keep default /history
+        }
+      }
+    }
+    fetchLastChat();
+  }, [user?.id, pathname]);
 
   return (
     <aside
@@ -83,14 +117,20 @@ export function Sidebar({ className }: SidebarProps) {
         style={{ padding: open ? '20px 10px' : '20px 8px' }}
       >
         {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
-          const isActive = pathname === href || (href === '/characters' && pathname?.startsWith('/chat'));
+          const targetHref = label === 'Chat' ? chatHref : href;
+          const isActive =
+            label === 'Chat'
+              ? pathname === '/history' || pathname?.startsWith('/chat')
+              : label === 'Explore'
+              ? pathname === '/characters' || pathname === '/'
+              : pathname === href;
 
           if (!open) {
             // Icon-only collapsed state
             return (
               <Link
                 key={label}
-                href={href}
+                href={targetHref}
                 title={label}
                 className="w-full flex items-center justify-center rounded-xl transition-all duration-150 mb-1 min-h-[44px]"
                 style={{
@@ -122,7 +162,7 @@ export function Sidebar({ className }: SidebarProps) {
           return (
             <Link
               key={label}
-              href={href}
+              href={targetHref}
               className="w-full flex items-center gap-3 rounded-xl text-sm font-medium transition-all duration-150 min-h-[44px]"
               style={{
                 padding: '10px 12px',

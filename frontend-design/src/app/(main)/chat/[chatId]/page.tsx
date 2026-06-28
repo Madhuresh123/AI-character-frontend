@@ -56,6 +56,14 @@ export default function ChatPage({
     fetchCharacterInfo();
   }, [chatId]);
 
+  useEffect(() => {
+    if (chatId) {
+      try {
+        localStorage.setItem('last_chat_id', chatId);
+      } catch { /* silent */ }
+    }
+  }, [chatId]);
+
   return (
     <section className="flex h-[calc(100vh-4rem)]" style={{ backgroundColor: '#131313' }}>
       {/* Chat history sidebar — visible on desktop (lg+) */}

@@ -65,6 +65,7 @@ export default function NewChatPage({
               id: characterId,
               name: charName || 'AI Character',
             }));
+            localStorage.setItem('last_chat_id', session.id);
           } catch { /* silent */ }
           router.replace(`/chat/${session.id}`);
         },

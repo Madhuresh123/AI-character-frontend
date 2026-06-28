@@ -2,9 +2,11 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useState, useEffect } from 'react';
 import { X } from 'lucide-react';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { toggleSidebar } from '@/store/slices/uiSlice';
+import apiClient from '@/services/api-client';
 
 // Design tokens matching Figma
 const C = {
@@ -34,7 +36,43 @@ const GRID_ITEMS = [
 export function MobileDrawer() {
   const dispatch = useAppDispatch();
   const sidebarOpen = useAppSelector((state) => state.ui.sidebarOpen);
+  const user = useAppSelector((state) => state.auth.user);
   const pathname = usePathname();
+  const [chatHref, setChatHref] = useState('/history');
+
+  useEffect(() => {
+    if (!sidebarOpen) return;
+
+    // 1. Try reading from localStorage
+    const lastChatId = localStorage.getItem('last_chat_id');
+    if (lastChatId) {
+      setChatHref(`/chat/${lastChatId}`);
+      return;
+    }
+
+    // 2. Fetch from API if logged in
+    async function fetchLastChat() {
+      if (user?.id) {
+        try {
+          const res = await apiClient.get('/chat/sessions', {
+            params: { user_id: user.id },
+          });
+          const data = Array.isArray(res.data) ? res.data : res.data?.items || [];
+          if (data.length > 0) {
+            const mostRecent = data[0];
+            const chatId = mostRecent.session_id || mostRecent.id;
+            if (chatId) {
+              setChatHref(`/chat/${chatId}`);
+              localStorage.setItem('last_chat_id', chatId);
+            }
+          }
+        } catch {
+          // Keep default /history
+        }
+      }
+    }
+    fetchLastChat();
+  }, [user?.id, pathname, sidebarOpen]);
 
   if (!sidebarOpen) return null;
 
@@ -85,11 +123,17 @@ export function MobileDrawer() {
         {/* Nav grid */}
         <div className="grid grid-cols-3 gap-3">
           {GRID_ITEMS.map((item, i) => {
-            const isActive = pathname?.startsWith(item.href);
+            const targetHref = item.label === 'Chat' ? chatHref : item.href;
+            const isActive =
+              item.label === 'Chat'
+                ? pathname === '/history' || pathname?.startsWith('/chat')
+                : item.label === 'Browse' || item.label === 'Home'
+                ? pathname === '/characters' || pathname === '/'
+                : pathname === item.href;
             return (
               <Link
                 key={i}
-                href={item.href}
+                href={targetHref}
                 onClick={close}
                 className="flex flex-col items-center gap-2 py-4 rounded-2xl transition-colors hover:bg-white/5 min-h-[44px]"
                 style={{
