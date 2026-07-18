@@ -1,0 +1,13 @@
+# Kiro / Agent config
+.agents/
+.kiro/
+.vscode/
+
+# Build artifacts
+graphify-out/
+docx_extracted/
+
+# Misc
+*.ps1
+node_modules/
+.next/
