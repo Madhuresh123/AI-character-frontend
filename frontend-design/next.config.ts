@@ -83,11 +83,11 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
 
   // Proxy API requests through Next.js to avoid CORS issues
-  // Browser calls /api/* on localhost:3000, Next.js forwards to localhost:8000/api/*
+  // Browser calls /api/* on same origin, Next.js forwards to backend
   rewrites: async () => [
     {
       source: '/api/:path*',
-      destination: 'http://localhost:8000/api/:path*',
+      destination: `${process.env.BACKEND_URL || 'https://ai-character-chat-36kh.onrender.com'}/api/:path*`,
     },
   ],
 

@@ -28,7 +28,7 @@ COPY --from=install /app/node_modules ./node_modules
 COPY . .
 
 # Build-time environment variables (defaults can be overridden at build)
-ARG NEXT_PUBLIC_API_URL=http://localhost:8000/api
+ARG NEXT_PUBLIC_API_URL=/api
 ARG NEXT_PUBLIC_APP_NAME="Aether AI"
 ARG NEXT_PUBLIC_GUEST_CREDIT_LIMIT=5
 ARG NEXT_PUBLIC_FREE_CREDIT_LIMIT=20

@@ -11,7 +11,7 @@ import type { PaginatedResponse } from '@/types/api.types';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL?.startsWith('http')
   ? process.env.NEXT_PUBLIC_API_URL
-  : 'http://localhost:8000/api';
+  : `${process.env.BACKEND_URL || 'https://ai-character-chat-36kh.onrender.com'}/api`;
 
 /**
  * Fetch a paginated list of characters from the server.
