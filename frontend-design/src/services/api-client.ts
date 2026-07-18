@@ -167,10 +167,8 @@ apiClient.interceptors.response.use(
       store.dispatch(clearAuth());
       rejectQueue(refreshError);
 
-      // Redirect to login page (client-side only)
-      if (typeof window !== 'undefined') {
-        window.location.href = '/login';
-      }
+      // Don't auto-redirect — let the calling component handle the 401
+      // (e.g., ChatView checks auth on message send, not on page load)
 
       return Promise.reject(refreshError);
     } finally {

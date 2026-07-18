@@ -22,6 +22,27 @@ export default function ChatPage({
   useEffect(() => {
     async function fetchCharacterInfo() {
       try {
+        // Check for preview/new mode (chatId starts with "new-" or "preview-")
+        const isPreview = chatId.startsWith('new-') || chatId.startsWith('preview-');
+        const actualCharId = isPreview ? chatId.replace(/^(new-|preview-)/, '') : null;
+
+        if (isPreview && actualCharId) {
+          const previewStored = localStorage.getItem(`chat_new_${actualCharId}_character`) || localStorage.getItem(`chat_preview_${actualCharId}_character`);
+          if (previewStored) {
+            const parsed = JSON.parse(previewStored);
+            setCharacterId(parsed.id);
+            setCharacterName(parsed.name);
+            return;
+          }
+          // Fetch character name
+          try {
+            const charRes = await apiClient.get(`/characters/${actualCharId}`);
+            setCharacterId(actualCharId);
+            setCharacterName(charRes.data?.name || 'AI Character');
+          } catch { setCharacterId(actualCharId); setCharacterName('AI Character'); }
+          return;
+        }
+
         const stored = localStorage.getItem(`chat_${chatId}_character`);
         if (stored) {
           const parsed = JSON.parse(stored);

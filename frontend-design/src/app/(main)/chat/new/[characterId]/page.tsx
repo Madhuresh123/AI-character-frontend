@@ -45,12 +45,6 @@ export default function NewChatPage({
   }, [characterId]);
 
   const createNewChat = useCallback(() => {
-    // Backend requires auth — if no token, redirect to login
-    if (!accessToken) {
-      router.replace(`/login?redirect=${encodeURIComponent(`/chat/new/${characterId}`)}`);
-      return;
-    }
-
     createChatMutation.mutate(
       {
         characterId,
@@ -71,15 +65,28 @@ export default function NewChatPage({
         },
       }
     );
-  }, [characterId, user?.id, guestId, accessToken, charName, createChatMutation, router]);
+  }, [characterId, user?.id, guestId, charName, createChatMutation, router]);
 
   // Auto-trigger chat creation AFTER character name is fetched
+  // Only create session if user is authenticated
   useEffect(() => {
     if (!hasAttempted && charName !== null) {
       setHasAttempted(true);
-      createNewChat();
+      if (accessToken) {
+        createNewChat();
+      } else {
+        // Not logged in — go to chat page with characterId as the chatId placeholder
+        // User will be prompted to login when they try to send a message
+        try {
+          localStorage.setItem(`chat_preview_${characterId}_character`, JSON.stringify({
+            id: characterId,
+            name: charName || 'AI Character',
+          }));
+        } catch { /* silent */ }
+        router.replace(`/chat/preview-${characterId}`);
+      }
     }
-  }, [hasAttempted, charName, createNewChat]);
+  }, [hasAttempted, charName, accessToken, characterId, createNewChat, router]);
 
   // Loading state
   if (createChatMutation.isPending) {
@@ -100,10 +107,21 @@ export default function NewChatPage({
     const error = createChatMutation.error;
     const statusCode = (error as { status?: number })?.status;
 
-    let errorMessage = 'Failed to start the conversation. Please try again.';
+    // 401 means not logged in — show the chat interface anyway
+    // User will be prompted to login when they try to send a message
     if (statusCode === 401) {
-      errorMessage = 'You need to be authenticated to start a chat. Please log in.';
-    } else if (statusCode === 404) {
+      try {
+        localStorage.setItem(`chat_new_${characterId}_character`, JSON.stringify({
+          id: characterId,
+          name: charName || 'AI Character',
+        }));
+      } catch { /* silent */ }
+      router.replace(`/chat/new-${characterId}`);
+      return null;
+    }
+
+    let errorMessage = 'Failed to start the conversation. Please try again.';
+    if (statusCode === 404) {
       errorMessage = 'Character not found. It may have been removed.';
     } else if (error?.name === 'TimeoutError' || error?.message?.includes('timeout')) {
       errorMessage = 'The request timed out. Please check your connection and try again.';

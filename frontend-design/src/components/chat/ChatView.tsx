@@ -52,7 +52,7 @@ const MAX_RETRIES = 3;
  */
 export function ChatView({ chatId, characterId, characterName }: ChatViewProps) {
   const dispatch = useAppDispatch();
-  const { user, isGuest, guestId, creditExhausted } = useAppSelector(
+  const { user, isGuest, guestId, creditExhausted, accessToken } = useAppSelector(
     (state) => state.auth
   );
 
@@ -216,6 +216,16 @@ export function ChatView({ chatId, characterId, characterName }: ChatViewProps) 
    */
   const handleSendMessage = useCallback(
     (content: string) => {
+      // Check if user is logged in before sending message
+      if (!accessToken) {
+        // Not authenticated — redirect to login with return URL
+        if (typeof window !== 'undefined') {
+          const returnUrl = encodeURIComponent(window.location.pathname);
+          window.location.href = `/login?redirect=${returnUrl}`;
+        }
+        return;
+      }
+
       if (!chatId || !userId || isInputDisabled) return;
 
       // Store content for potential retry
@@ -248,7 +258,7 @@ export function ChatView({ chatId, characterId, characterName }: ChatViewProps) 
         }
       );
     },
-    [chatId, userId, isInputDisabled, sendMessageMutation, handleSendError, dispatch]
+    [chatId, userId, isInputDisabled, user?.id, guestId, accessToken, sendMessageMutation, handleSendError, dispatch]
   );
 
   /**

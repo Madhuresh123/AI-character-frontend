@@ -10,8 +10,11 @@ export const metadata: Metadata = {
   title: process.env.NEXT_PUBLIC_APP_NAME || 'Aether AI',
   description: 'AI Character Chat Platform — browse virtual AI characters and engage in conversations.',
   icons: {
-    icon: '/logo/logo.png',
-    apple: '/logo/logo.png',
+    icon: [
+      { url: '/logo/logo.png', sizes: 'any' },
+    ],
+    apple: { url: '/logo/logo.png', sizes: '180x180' },
+    shortcut: '/logo/logo.png',
   },
 };
 
