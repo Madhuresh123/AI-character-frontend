@@ -372,6 +372,17 @@ export function ChatView({ chatId, characterId, characterName }: ChatViewProps) 
       {/* Typing indicator — shown while AI response is pending */}
       {isTyping && <TypingIndicator />}
 
+      {/* API expired/unavailable banner */}
+      {messageErrors.size > 0 && Array.from(messageErrors.values()).some(e => e.type === 'network' || e.type === 'service_unavailable' || e.type === 'timeout') && (
+        <div
+          className="mx-4 mb-2 px-4 py-3 rounded-xl text-sm text-center"
+          style={{ backgroundColor: 'rgba(220,38,38,0.1)', border: '1px solid rgba(220,38,38,0.3)', color: '#f87171' }}
+          role="alert"
+        >
+          Sorry, API got expired. Please contact developer to update the API.
+        </div>
+      )}
+
       {/* Low credit warning (shown when 0 < remaining ≤ 2, not yet exhausted) */}
       {isLowCredits && !isCreditsExhausted && (
         <div className="px-4 pb-2">
