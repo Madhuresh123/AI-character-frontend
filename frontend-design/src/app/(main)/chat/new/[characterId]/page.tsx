@@ -97,6 +97,9 @@ export default function NewChatPage({
           <p className="text-sm text-muted-foreground">
             Starting conversation...
           </p>
+          <p className="text-xs text-muted-foreground/60 mt-2 max-w-xs text-center">
+            This project uses free tier service. Please wait.
+          </p>
         </div>
       </section>
     );
